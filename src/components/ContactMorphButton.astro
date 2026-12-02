@@ -1,0 +1,182 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../data/site';
+
+interface Props {
+  href?: string;
+  label?: string;
+  email?: string;
+  class?: string;
+}
+
+const {
+  href = `mailto:${site.email}`,
+  label = '联系我',
+  email = site.email,
+  class: className = 'h-11 px-5',
+} = Astro.props;
+---
+
+<a
+  class:list={['contact-morph-btn btn btn-primary max-w-full', className]}
+  href={href}
+  aria-label={`${label}（${email}）`}
+  data-contact-open
+  data-contact-morph
+>
+  <Icon name="mail" class="size-4 shrink-0" />
+  <span class="contact-morph-track" data-morph-track>
+    <span class="contact-morph-label contact-morph-label--idle" data-morph-idle>{label}</span>
+    <span
+      class="contact-morph-label contact-morph-label--email tabular-nums"
+      data-morph-email
+      aria-hidden="true"
+    >
+      {email}
+    </span>
+  </span>
+</a>
+
+<style>
+  /* 二段交互联系按钮：默认「联系我」，悬停/键盘聚焦丝滑展开为邮箱地址 */
+  .contact-morph-btn {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .contact-morph-track {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    width: var(--track-w-idle, auto);
+    pointer-events: none;
+  }
+
+  .contact-morph-btn[data-morph-ready='true'] .contact-morph-track {
+    transition: width 550ms var(--ease-out);
+  }
+
+  .contact-morph-label {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: max-content;
+    white-space: nowrap;
+    line-height: 1.2;
+    text-box: trim-both cap alphabetic;
+    transition:
+      opacity 350ms var(--ease-out),
+      filter 350ms var(--ease-out);
+  }
+
+  .contact-morph-label--idle {
+    opacity: 1;
+    filter: blur(0px);
+  }
+
+  .contact-morph-label--email {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    opacity: 0;
+    filter: blur(8px);
+  }
+
+  @media (hover: hover) {
+    .contact-morph-btn:hover .contact-morph-track {
+      width: var(--track-w-email, auto);
+    }
+    .contact-morph-btn:hover .contact-morph-label--idle {
+      opacity: 0;
+      filter: blur(8px);
+    }
+    .contact-morph-btn:hover .contact-morph-label--email {
+      opacity: 1;
+      filter: blur(0px);
+    }
+  }
+
+  .contact-morph-btn:focus-visible .contact-morph-track {
+    width: var(--track-w-email, auto);
+  }
+  .contact-morph-btn:focus-visible .contact-morph-label--idle {
+    opacity: 0;
+    filter: blur(8px);
+  }
+  .contact-morph-btn:focus-visible .contact-morph-label--email {
+    opacity: 1;
+    filter: blur(0px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .contact-morph-btn[data-morph-ready='true'] .contact-morph-track,
+    .contact-morph-label {
+      transition: none;
+    }
+    .contact-morph-label--idle,
+    .contact-morph-label--email,
+    .contact-morph-btn:hover .contact-morph-label--idle,
+    .contact-morph-btn:hover .contact-morph-label--email,
+    .contact-morph-btn:focus-visible .contact-morph-label--idle,
+    .contact-morph-btn:focus-visible .contact-morph-label--email {
+      filter: none;
+    }
+  }
+</style>
+
+<script>
+  let cleanupContactMorph: (() => void) | undefined;
+
+  const initContactMorph = () => {
+    cleanupContactMorph?.();
+    cleanupContactMorph = undefined;
+
+    const buttons = [...document.querySelectorAll<HTMLElement>('[data-contact-morph]')];
+    if (buttons.length === 0) return;
+
+    const measureAll = () => {
+      for (const btn of buttons) {
+        const track = btn.querySelector<HTMLElement>('[data-morph-track]');
+        const idle = btn.querySelector<HTMLElement>('[data-morph-idle]');
+        const email = btn.querySelector<HTMLElement>('[data-morph-email]');
+        if (!track || !idle || !email) continue;
+
+        const idleW = Math.ceil(idle.getBoundingClientRect().width * 100) / 100;
+        const emailW = Math.ceil(email.getBoundingClientRect().width * 100) / 100;
+        if (idleW > 0) btn.style.setProperty('--track-w-idle', `${idleW}px`);
+        if (emailW > 0) btn.style.setProperty('--track-w-email', `${emailW}px`);
+
+        if (btn.dataset.morphReady !== 'true') {
+          void track.offsetWidth;
+          btn.dataset.morphReady = 'true';
+        }
+      }
+    };
+
+    measureAll();
+    document.fonts?.ready.then(measureAll).catch(() => {});
+
+    let rafId = 0;
+    const onResize = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        measureAll();
+      });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+
+    cleanupContactMorph = () => {
+      window.removeEventListener('resize', onResize);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  };
+
+  document.addEventListener('astro:page-load', initContactMorph);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupContactMorph?.();
+    cleanupContactMorph = undefined;
+  });
+</script>

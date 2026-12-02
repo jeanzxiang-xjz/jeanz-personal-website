@@ -1,0 +1,211 @@
+---
+import Icon from './Icon.astro';
+import TechIcon from './TechIcon.astro';
+import GovernancePractices from './GovernancePractices.astro';
+import { governancePractices } from '../data/governance';
+import { skillGroups, defaultSkillCategory } from '../data/site';
+
+const tiers = [
+  { title: '核心地基', groups: skillGroups.filter(group => group.capability === 'distributed') },
+  { title: '能力延伸', groups: skillGroups.filter(group => group.capability !== 'distributed') },
+];
+const total = skillGroups.reduce((sum, group) => sum + group.items.length, 0);
+const practicesByTech = new Map<string, (typeof governancePractices)[number][]>();
+for (const practice of governancePractices) {
+  for (const name of practice.technologies) {
+    const list = practicesByTech.get(name) ?? [];
+    list.push(practice);
+    practicesByTech.set(name, list);
+  }
+}
+---
+
+<section id="stack" class="container-page pt-6 pb-12 sm:pt-8 sm:pb-16" aria-labelledby="stack-title">
+  <header class="stack-heading" data-reveal>
+    <div>
+      <div class="spec-label mb-2"><span class="spec-index">03</span><span aria-hidden="true">/</span>Tech stack</div>
+      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 id="stack-title" class="type-section-title">技术栈</h2>
+        <span class="text-sm text-secondary-foreground">{skillGroups.length} 个分类 · {total} 项技术</span>
+      </div>
+    </div>
+    <div class="stack-modes" role="group" aria-label="技术栈视图">
+      <button type="button" data-mode="category" aria-pressed="true">分类浏览</button>
+      <button type="button" data-mode="overview" aria-pressed="false">全部概览</button>
+    </div>
+  </header>
+
+  <div class="stack-frame" data-reveal="soft">
+    <div class="stack-browser" data-default={defaultSkillCategory} style={`--directory-rows: ${tiers.length + skillGroups.length + 1}`}>
+      {tiers.map(tier => (
+        <>
+          <div class="stack-tier">{tier.title}</div>
+          {tier.groups.map(group => (
+            <div class="stack-group">
+              <div class="domain-heading">
+                <h3>
+                  <button disabled type="button" class="category-choice" data-category={group.key} data-parent={group.capability}
+                    aria-controls={`stack-${group.key}`}>
+                    <span class="category-label">
+                      <span class="category-name">{group.title}</span>
+                      {group.key === 'distributed' && <small class="practice-meta">{group.items.length} 项技术 · {governancePractices.length} 项实践</small>}
+                    </span>
+                    {group.key !== 'distributed' && <span class="category-count">{group.items.length}</span>}
+                    <Icon name="arrow-up-right" class="focus-arrow size-3.5" />
+                    <Icon name="chevron-down" class="category-chevron size-3.5" />
+                  </button>
+                </h3>
+                <p class="domain-subtitle">{group.subtitle}</p>
+                {group.key === 'distributed' && <a class="practice-shortcut" data-governance-entry href="#governance-practices">
+                  {governancePractices.length} 项工程治理实践 <Icon name="arrow-right" class="size-3.5" />
+                </a>}
+              </div>
+              <section class="stack-panel" id={`stack-${group.key}`} aria-label={group.title} data-panel={group.key}>
+                <div class="panel-heading">
+                  <h3>{group.title}</h3>
+                  <p>{group.subtitle}</p>
+                </div>
+                <div class="skill-bands">
+                  {group.sections.map(section => (
+                    <div class="skill-band">
+                      <h4>{section.label}</h4>
+                      <ul class="skill-items">
+                        {section.items.map(skill => {
+                          const practices = group.key === 'distributed' ? practicesByTech.get(skill.name) : undefined;
+                          const primary = practices?.[0];
+                          return <li class="skill-item">
+                            {practices && primary ? <a class="skill-link" href={`#practice-${primary.key}`}
+                              data-tech-practice={practices.map(p => p.key).join(' ')}
+                              aria-label={`${skill.name}，查看${practices.map(p => p.title).join('、')}实践`}>
+                              <TechIcon name={skill.icon} class="skill-icon" /><span>{skill.name}</span>
+                            </a> : <><TechIcon name={skill.icon} class="skill-icon" /><span>{skill.name}</span></>}
+                          </li>;
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+                {group.key === 'distributed' && <GovernancePractices />}
+              </section>
+            </div>
+          ))}
+        </>
+      ))}
+    </div>
+  </div>
+  <a class="stack-resume" href="/about#skills" data-reveal="soft">在完整简历中查看 <Icon name="arrow-right" class="size-3.5" /></a>
+</section>
+
+<style>
+  .stack-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+  .stack-modes { display: none; position: relative; isolation: isolate; align-items: center; padding: 3px; border: 1px solid var(--border); border-radius: 0.65rem; background: var(--muted); }
+  :global([data-view]) .stack-modes { display: inline-flex; }
+  .stack-modes::before { content: ''; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc(50% - 3px); border: 1px solid var(--border); border-radius: 0.45rem; background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); transition: transform 240ms cubic-bezier(.22,1,.36,1); }
+  .stack-modes:has([data-mode='overview'][aria-pressed='true'])::before { transform: translateX(100%); }
+  .stack-modes button { flex: 1; cursor: pointer; border-radius: 0.45rem; padding: 0.38rem 0.8rem; color: var(--secondary-foreground); font-size: 0.8125rem; line-height: 1.45; white-space: nowrap; }
+  .stack-modes button[aria-pressed='true'] { color: var(--foreground); font-weight: 600; }
+  .stack-frame { border: 1px solid var(--border); border-radius: 1.125rem; background: var(--card); overflow: clip; overflow-anchor: none; }
+  .stack-browser { --inset: clamp(1rem, 2.3vw, 2rem); position: relative; isolation: isolate; display: flow-root; }
+  .stack-group { display: grid; gap: 0.6rem 1.5rem; padding: 1.15rem var(--inset); }
+  .stack-group ~ .stack-group { border-top: 1px solid var(--border); }
+  .category-choice { display: inline-flex; align-items: center; gap: 0.6rem; max-width: 100%; cursor: pointer; text-align: start; border-radius: 0.3rem; }
+  .category-choice:disabled { cursor: default; }
+  .category-name { display: inline-block; position: relative; z-index: 1; font-size: 0.9375rem; line-height: 1.45; font-weight: 550; }
+  .category-label { min-width: 0; }
+  .practice-meta { display: none; }
+  :global([data-view='category']) .practice-meta { display: block; margin-top: .14rem; font-size: .72rem; font-weight: 400; color: var(--muted-foreground); }
+  [data-category='distributed'] :global(.category-chevron) { margin-inline-start: auto; }
+  .stack-tier, .category-count, .category-choice :global(.category-chevron), .category-choice :global(.focus-arrow) { display: none; }
+  :global([data-view='overview']) .category-choice :global(.focus-arrow) { display: block; color: var(--secondary-foreground); }
+  .category-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .domain-subtitle { margin-top: 0.2rem; color: var(--secondary-foreground); font-size: 0.8125rem; line-height: 1.5; }
+  .stack-panel { min-width: 0; scroll-margin-top: 1.5rem; }
+  .panel-heading h3 { font-size: clamp(1.075rem, 1.45vw, 1.4rem); font-weight: 600; line-height: 1.45; letter-spacing: -0.02em; }
+  .panel-heading p, .skill-band h4 { color: var(--secondary-foreground); font-size: 0.8125rem; line-height: 1.5; }
+  .panel-heading p { margin-top: 0.3rem; }
+  .skill-items { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+  .skill-item { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; min-height: 2.125rem; font-size: 0.875rem; line-height: 1.45; }
+  .skill-item :global(.skill-icon) { flex: none; width: 1.25rem; height: 1.25rem; }
+  .skill-link { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: inherit; min-height: inherit; border-radius: .25rem; }
+  .skill-link::before { content: ''; position: absolute; inset: 2px -.32rem; z-index: -1; border-radius: .35rem; transition: background-color 200ms; }
+  :global([data-view='category']) .skill-link[data-related]::before { background: var(--accent-soft); }
+  :global([data-view='category']) .skill-link[data-related] { color: color-mix(in srgb, var(--accent) 76%, var(--foreground)); }
+  .skill-link:hover span { text-decoration: underline; text-underline-offset: .2em; }
+  .practice-shortcut { display: inline-flex; gap: .35rem; align-items: center; padding: .25rem 0; color: color-mix(in srgb, var(--accent) 76%, var(--foreground)); font-size: .78rem; }
+  .practice-shortcut:hover { text-decoration: underline; }
+  :global([data-view='category']) .practice-shortcut { display: none; }
+  .stack-resume { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.875rem; color: var(--secondary-foreground); font-size: 0.8125rem; }
+  .stack-resume:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* 分类导航和手风琴共用按钮、技术清单与焦点。 */
+  :global([data-view='category']) :is(.stack-group, .domain-heading, .domain-heading h3) { display: contents; }
+  :global([data-view='category']) .domain-subtitle { display: none; }
+  :global([data-view='category']) .category-choice {
+    position: relative; display: flex; align-items: center; gap: 0.65rem; width: 100%; text-align: start; cursor: pointer;
+    padding: 0.7rem 0.875rem; border: 1px solid transparent; border-radius: 0.55rem;
+    color: var(--secondary-foreground); font-size: 0.875rem; line-height: 1.45;
+    transition: background-color 180ms, color 180ms, border-color 180ms;
+  }
+  :global([data-view='category']) .category-count { display: block; margin-inline-start: auto; font: 0.75rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+  :global([data-view='category']) .category-choice :global(.category-chevron) { display: block; flex: none; }
+  .category-choice[aria-expanded='true'] { color: var(--foreground); font-weight: 600; background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 26%, transparent); }
+  .category-choice[aria-expanded='true'] :global(.category-chevron) { color: var(--accent); }
+  @media (hover: hover) {
+    :global([data-view='overview']) .category-choice:hover, :global([data-view='overview']) .category-choice:hover :global(.focus-arrow) { color: var(--accent); }
+    :global([data-view='category']) .category-choice[aria-expanded='false']:hover { background: var(--muted); color: var(--foreground); }
+  }
+  :global([data-view='category']) .stack-tier { display: flex; align-items: center; gap: 0.75rem; padding-inline: 0.9rem; margin: 1.25rem 0 0.45rem; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 550; }
+  .stack-tier::after { content: ''; height: 1px; flex: 1; background: var(--border); }
+  :global([data-view='category']) .stack-panel { border-top: 0; }
+  :global([data-view='category']) .stack-panel[inert] { visibility: hidden; }
+  .skill-band { padding-block: 0.65rem; border-top: 1px solid var(--border); }
+  .stack-browser[data-releasing] .category-choice[aria-expanded='true'] { background: transparent; border-color: transparent; transition-duration: 76ms; }
+  .stack-browser[data-releasing] .skill-band { border-color: transparent; transition: border-color 76ms ease-out; }
+  .skill-band h4 { margin-bottom: 0.25rem; font-weight: 500; }
+
+  /* 概览与无脚本回退均为全宽索引，各项只渲染一次。 */
+  :global(capability-explorer:not([data-view='category'])) .panel-heading { display: none; }
+  :global(capability-explorer:not([data-view='category'])) .skill-bands { display: flex; flex-wrap: wrap; align-content: center; gap: 0.25rem 1.25rem; }
+  :global(capability-explorer:not([data-view='category'])) :is(.skill-band, .skill-items) { display: contents; }
+  :global(capability-explorer:not([data-view='category'])) .skill-band h4 { display: none; }
+
+  @media (min-width: 48rem) {
+    :global([data-view='category']) .stack-browser {
+      display: grid; grid-template-columns: clamp(15rem, 24%, 19rem) minmax(0, 1fr); grid-auto-rows: max-content;
+      grid-template-rows: repeat(calc(var(--directory-rows) - 1), max-content) minmax(0, 1fr);
+      padding: 0.25rem 0 1.35rem; position: relative; isolation: isolate;
+    }
+    .stack-browser::before {
+      content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: clamp(15rem, 24%, 19rem);
+      opacity: 0; transition: opacity 140ms ease-out; border-right: 1px solid var(--border); background: color-mix(in srgb, var(--muted) 48%, var(--card));
+    }
+    :global([data-view='category']) .stack-browser::before { opacity: 1; }
+    .stack-browser[data-releasing]::before { opacity: 0; }
+    :global([data-view='category']) :is(.category-choice, .stack-tier) { grid-column: 1; margin-inline: 0.85rem; width: auto; }
+    :global([data-view='category']) .category-choice { margin-block: 0.08rem; }
+    .category-choice :global(.category-chevron) { rotate: -90deg; opacity: 0; }
+    .category-choice[aria-expanded='true'] :global(.category-chevron) { opacity: 1; }
+    :global([data-view='category']) .stack-panel { grid-area: 1 / 2 / span var(--directory-rows) / 3; padding: 1.4rem var(--inset) 0; min-width: 0; }
+    .panel-heading { margin-bottom: 1rem; }
+    .skill-band { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: 1rem; padding-block: 0.75rem; }
+    .skill-band h4 { align-self: start; padding-top: 0.43rem; margin: 0; }
+    .stack-group { grid-template-columns: minmax(12rem, 24%) minmax(0, 1fr); align-items: baseline; }
+    :global(capability-explorer:not([data-view='category'])) .panel-heading { margin: 0; }
+  }
+  @media (max-width: 47.999rem) {
+    :global([data-view='category']) .stack-browser { padding: 0 0.6rem 0.75rem; }
+    :global([data-view='category']) .stack-panel { padding: 0.15rem 0.9rem 0.75rem; }
+    :global([data-view='category']) .stack-panel[inert], :global([data-view='category']) .panel-heading { display: none; }
+    .category-choice[aria-expanded='true'] :global(.category-chevron) { rotate: 180deg; }
+    .skill-band:first-child { border: 0; }
+    .skill-items { column-gap: 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Override the site's short universal transition, including implicit grid/padding tweens. */
+    #stack :global(*), #stack :global(*::before), #stack :global(*::after) { transition-property: none !important; }
+  }
+</style>
+
+<script>
+  import '../lib/capabilityExplorer';
+</script>

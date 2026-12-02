@@ -1,0 +1,123 @@
+---
+import { Image } from 'astro:assets';
+import ClaudeMascot from './ClaudeMascot.astro';
+import ContactMorphButton from './ContactMorphButton.astro';
+import Icon from './Icon.astro';
+import IntroTerminal from './IntroTerminal';
+import TokenActivity from './TokenActivity';
+import avatar from '../assets/avatar.jpg';
+import { site } from '../data/site';
+import { loadTokenActivity } from '../lib/tokenActivity.server';
+
+const resumeHref = site.resumeUrl || '/about';
+const tokenActivity = await loadTokenActivity();
+---
+
+<section id="about" class="hero-ambient relative border-b border-border/60 pb-12 pt-10 sm:pb-16 sm:pt-16">
+  <div class="container-page">
+    <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-8">
+      <!-- 左栏：极简高张力主张 + 内联关键量级 -->
+      <div class="min-w-0">
+        <div class="mb-6 flex items-center gap-3.5" data-reveal>
+          <div class="relative shrink-0">
+            <Image
+              src={avatar}
+              alt={`${site.name} 的照片`}
+              width={128}
+              height={128}
+              loading="eager"
+              fetchpriority="high"
+              class="size-13 rounded-full border object-cover sm:size-14"
+            />
+            <span
+              class="absolute bottom-0 right-0 size-3.5 rounded-full border-2 border-background bg-positive"
+              aria-hidden="true"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            {
+              site.status && (
+                <span class="inline-flex items-center gap-1.5 rounded-full border bg-card/85 px-3 py-1 text-xs font-medium text-foreground backdrop-blur-sm">
+                  <span class="size-1.5 rounded-full bg-positive" aria-hidden="true" />
+                  {site.status}
+                </span>
+              )
+            }
+            <span class="inline-flex items-center gap-1.5 px-1.5 py-1 text-sm font-medium text-foreground">
+              <Icon name="pin" class="size-4 text-accent" />
+              {site.location}
+            </span>
+          </div>
+        </div>
+
+        <div class="@container" data-reveal style="--reveal-delay: 80ms">
+          <h1 class="whitespace-nowrap text-[clamp(1.25rem,7.5cqi,2.5rem)] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground">
+            <span>{site.roles[0]}</span><span class="font-normal text-muted-foreground/70">｜</span><span class="text-accent-shine">{site.roles[1]}</span>
+          </h1>
+        </div>
+
+        <div
+          class="mt-5 max-w-[34.5rem] space-y-2.5"
+          data-reveal
+          style="--reveal-delay: 160ms"
+        >
+          <p class="text-pretty text-base leading-[1.7] text-foreground/85 sm:text-[1.0625rem]">
+            你好，我是<strong class="whitespace-nowrap font-semibold text-foreground">{site.cnName}</strong>。<span class="font-medium text-foreground">八年后端与<span class="whitespace-nowrap">系统架构</span></span>经验，<span class="whitespace-nowrap">现在是<span class="font-medium text-foreground">全栈开发</span>。</span>
+          </p>
+          <p class="text-pretty text-[0.8125rem] leading-[1.75] text-foreground/75 xl:text-sm xl:whitespace-nowrap">
+            <ClaudeMascot subject="一个人" />把产品从<span class="whitespace-nowrap">需求梳理</span>、<span class="whitespace-nowrap">UI/UX 设计</span>、<span class="whitespace-nowrap">开发实现</span>到<span class="whitespace-nowrap">云基础设施</span><span class="whitespace-nowrap">搭建上线</span>。
+          </p>
+        </div>
+
+        <div class="mt-7 flex flex-wrap items-center gap-2.5" data-reveal style="--reveal-delay: 240ms">
+          <ContactMorphButton href="/#contact" class="h-11 px-5" />
+          <a class="btn btn-outline group h-11 shrink-0 px-4" href="/#works">
+            <span>探索作品</span>
+            <Icon
+              name="arrow-right"
+              class="size-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground"
+            />
+          </a>
+
+          <div class="flex items-center gap-1.5 lg:max-xl:basis-full">
+            <a
+              class="grid size-9 place-items-center rounded-[0.625rem] border border-border bg-card/85 text-foreground/85 transition-colors hover:border-accent/45 hover:bg-muted hover:text-foreground"
+              href={resumeHref}
+              aria-label={site.resumeUrl ? '下载简历 PDF' : '完整简历'}
+              title={site.resumeUrl ? '下载简历 PDF' : '完整简历'}
+            >
+              <Icon name="file" class="size-4" />
+            </a>
+            {
+              site.socials.map((social) => (
+                <a
+                  class="grid size-9 place-items-center rounded-[0.625rem] border border-border bg-card/85 text-foreground/85 transition-colors hover:border-accent/45 hover:bg-muted hover:text-foreground"
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.label}
+                  title={social.label}
+                >
+                  <Icon name={social.icon} class={social.icon === 'xiaohongshu' ? 'h-3.5 w-6.5' : 'size-4'} />
+                </a>
+              ))
+            }
+          </div>
+        </div>
+
+        <!-- AI Token 消耗热力图（构建期快照兜底 + 线上反代静默刷新） -->
+        <div data-reveal style="--reveal-delay: 320ms">
+          <TokenActivity
+            client:visible
+            initialData={tokenActivity}
+            liveEndpoint={site.tokensCi.liveEndpoint}
+          />
+        </div>
+      </div>
+
+      <div class="min-w-0" data-reveal style="--reveal-delay: 140ms">
+        <IntroTerminal client:visible />
+      </div>
+    </div>
+  </div>
+</section>

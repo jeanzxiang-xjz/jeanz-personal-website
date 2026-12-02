@@ -1,0 +1,220 @@
+---
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import ContactModal from '../components/ContactModal.astro';
+import { site } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** 文章页传 'article'，其余默认 'website' */
+  type?: 'website' | 'article';
+}
+
+const { title, description = site.description, type = 'website' } = Astro.props;
+const pageTitle = title ? `${title} · ${site.name}` : site.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL('/og.png', Astro.site);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.name} 的文章`} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121210" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- 在首次绘制前定好主题，避免闪烁；页面切换后再应用一次 -->
+    <script is:inline>
+      (() => {
+        const apply = () => {
+          let saved = null;
+          try { saved = localStorage.getItem('theme'); } catch {}
+          const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+          const root = document.documentElement;
+          root.classList.toggle('dark', dark);
+          root.classList.add('js');
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
+    </script>
+
+    <ClientRouter />
+
+    {
+      site.analytics.src && site.analytics.websiteId && (
+        <script is:inline defer src={site.analytics.src} data-website-id={site.analytics.websiteId} />
+      )
+    }
+  </head>
+  <body class="relative min-h-dvh overflow-x-clip">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
+    >
+      跳到正文
+    </a>
+    <Nav />
+    <main id="main" class="relative z-[1]">
+      <slot />
+    </main>
+    <Footer />
+    <ContactModal />
+
+    <script>
+      let cleanupReveal: (() => void) | undefined;
+
+      // 进入视口时光学模糊渐显；支持刷新与滚动同批次自动错峰，定焦后释放合成层
+      const reveal = () => {
+        cleanupReveal?.();
+        cleanupReveal = undefined;
+
+        const items = [...document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-in)')];
+        if (items.length === 0) return;
+
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || !('IntersectionObserver' in window)) {
+          items.forEach((el) => el.classList.add('is-in', 'is-settled'));
+          return;
+        }
+
+        const timers = new Set<number>();
+        const ac = new AbortController();
+        const { signal } = ac;
+
+        const parseMs = (raw: string): number | null => {
+          const v = raw.trim();
+          if (!v) return null;
+          if (v.endsWith('ms')) return parseFloat(v);
+          if (v.endsWith('s')) return parseFloat(v) * 1000;
+          const n = Number(v);
+          return Number.isFinite(n) ? n : null;
+        };
+
+        const settle = (el: HTMLElement) => {
+          if (el.classList.contains('is-settled')) return;
+          el.classList.add('is-settled');
+          if (el.dataset.autoDelay === '1') {
+            el.style.removeProperty('--reveal-delay');
+            delete el.dataset.autoDelay;
+          }
+        };
+
+        const triggerIn = (el: HTMLElement, delayMs: number) => {
+          el.classList.add('is-in');
+          const onEnd = (e: TransitionEvent) => {
+            if (e.target !== el || e.propertyName !== 'opacity') return;
+            el.removeEventListener('transitionend', onEnd);
+            settle(el);
+          };
+          el.addEventListener('transitionend', onEnd, { signal });
+          const tid = window.setTimeout(() => {
+            timers.delete(tid);
+            settle(el);
+          }, 780 + Math.max(0, delayMs));
+          timers.add(tid);
+        };
+
+        const io = new IntersectionObserver(
+          (entries) => {
+            const visible = entries
+              .filter((entry) => entry.isIntersecting)
+              .sort((a, b) => {
+                const dy = a.boundingClientRect.top - b.boundingClientRect.top;
+                return Math.abs(dy) > 12 ? dy : a.boundingClientRect.left - b.boundingClientRect.left;
+              });
+
+            if (visible.length === 0) return;
+
+            let autoFloor = 0;
+            for (const entry of visible) {
+              const el = entry.target as HTMLElement;
+              io.unobserve(el);
+
+              const explicit = parseMs(el.style.getPropertyValue('--reveal-delay'));
+              let usedDelay = 0;
+              if (explicit !== null) {
+                usedDelay = explicit;
+                autoFloor = Math.min(280, Math.max(autoFloor, explicit + 70));
+              } else {
+                usedDelay = autoFloor;
+                if (usedDelay > 0) {
+                  el.style.setProperty('--reveal-delay', `${usedDelay}ms`);
+                  el.dataset.autoDelay = '1';
+                }
+                autoFloor = Math.min(280, autoFloor + 70);
+              }
+
+              triggerIn(el, usedDelay);
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px', threshold: 0 },
+        );
+
+        for (const el of items) {
+          const rect = el.getBoundingClientRect();
+          // 锚点跳转或页面中段刷新时，已在视口上方的元素静默就位，向上回滚不闪白
+          if (rect.bottom < 0) {
+            el.classList.add('is-in', 'is-settled');
+          } else {
+            io.observe(el);
+          }
+        }
+
+        cleanupReveal = () => {
+          ac.abort();
+          io.disconnect();
+          timers.forEach((tid) => window.clearTimeout(tid));
+          timers.clear();
+        };
+      };
+
+      // 聚光灯卡片鼠标跟随效果（仅桌面端）
+      const bindSpotlight = () => {
+        if ((window as unknown as Record<string, boolean>).__spotlightBound) return;
+        if (!matchMedia('(hover: hover)').matches) return;
+        (window as unknown as Record<string, boolean>).__spotlightBound = true;
+        document.addEventListener(
+          'pointermove',
+          (e) => {
+            const card = (e.target as Element | null)?.closest<HTMLElement>('.spotlight-card');
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+            card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+          },
+          { passive: true },
+        );
+      };
+
+      document.addEventListener('astro:page-load', () => {
+        reveal();
+        bindSpotlight();
+      });
+      document.addEventListener('astro:before-swap', () => {
+        cleanupReveal?.();
+        cleanupReveal = undefined;
+      });
+    </script>
+  </body>
+</html>

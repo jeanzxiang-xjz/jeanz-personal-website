@@ -1,0 +1,669 @@
+---
+import CapabilityCaption from './CapabilityCaption.astro';
+/**
+ * 首页「个人能力架构」卡片 02.c：现代 VibeCoding 全栈交互界面卡片
+ * 以微型浏览器窗格、可切换侧栏视图、交互式折线面积图与进度环呈现前端工程体验，
+ * 全卡片支持纯卡片内轻交互切换，双主题色彩均符合 WCAG AA 对比度标准。
+ */
+const uid = Math.random().toString(36).slice(2, 7);
+const areaGradId = `web-area-grad-${uid}`;
+const donutGradId = `web-donut-grad-${uid}`;
+
+const initialPoints = [
+  { x: 10, y: 54, val: 42 },
+  { x: 47, y: 40, val: 64 },
+  { x: 84, y: 48, val: 52 },
+  { x: 121, y: 21, val: 88 },
+  { x: 158, y: 31, val: 76 },
+] as const;
+
+const buildLinePath = (pts: readonly { x: number; y: number }[]) =>
+  pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x},${p.y}`).join(' ');
+
+const buildAreaPath = (pts: readonly { x: number; y: number }[]) =>
+  `${buildLinePath(pts)} L ${pts[pts.length - 1].x},68 L ${pts[0].x},68 Z`;
+
+const initialLinePath = buildLinePath(initialPoints);
+const initialAreaPath = buildAreaPath(initialPoints);
+
+const tabs = [
+  { id: '0', label: '切换至概览视图', barWidth: 'w-6', route: 'ui / overview' },
+  { id: '1', label: '切换至数据趋势视图', barWidth: 'w-7', route: 'ui / analytics' },
+  { id: '2', label: '切换至组件系统视图', barWidth: 'w-5', route: 'ui / tokens' },
+] as const;
+
+const donutRadius = 23;
+const donutCircumference = 2 * Math.PI * donutRadius;
+const initialDonutPercent = 78;
+const initialDashOffset = donutCircumference * (1 - initialDonutPercent / 100);
+---
+
+<article
+  class="card spotlight-card web-craft-card group relative flex min-w-0 flex-col justify-between overflow-hidden p-4 xl:p-[1.125rem]"
+  data-reveal
+>
+  <CapabilityCaption capability="web" />
+
+  <!-- 顶部工程编号眉标 -->
+  <div class="relative z-20 flex items-center justify-between">
+    <span class="spec-label whitespace-nowrap text-[11px]"><span class="spec-index">02.c</span> / Modern Web</span>
+  </div>
+
+  <!-- 中部微型交互式 Web 产品界面 -->
+  <div
+    class="web-stage relative mx-auto my-2 flex min-h-[176px] w-full max-w-[340px] items-center justify-center py-1"
+    data-web-stage
+  >
+    <div class="web-window w-full overflow-hidden rounded-xl border">
+      <!-- 浏览器顶栏 -->
+      <div class="web-chrome flex items-center justify-between border-b px-2.5 py-1.5">
+        <div class="flex items-center gap-1" aria-hidden="true">
+          <span class="size-1.5 rounded-full bg-foreground/20"></span>
+          <span class="size-1.5 rounded-full bg-foreground/14"></span>
+          <span class="size-1.5 rounded-full bg-foreground/14"></span>
+        </div>
+        <span class="font-mono text-[10px] leading-none text-muted-foreground" data-web-route>
+          ui / overview
+        </span>
+      </div>
+
+      <!-- 主工作区：左侧视图导航 + 右侧复合面板 -->
+      <div class="web-body grid gap-1.5 p-2">
+        <!-- 左侧可切换导航条 -->
+        <div class="web-sidebar flex flex-col justify-between rounded-lg border p-1" role="group" aria-label="界面视图切换">
+          <div class="flex flex-col gap-1">
+            {
+              tabs.map((tab, i) => (
+                <button
+                  type="button"
+                  data-web-tab={tab.id}
+                  aria-pressed={i === 0 ? 'true' : 'false'}
+                  aria-label={tab.label}
+                  class="web-nav-btn group/tab flex h-4.5 w-full cursor-pointer items-center rounded px-1 transition-colors"
+                >
+                  <span class:list={['web-nav-bar h-1.5 rounded-full transition-all', tab.barWidth]} />
+                </button>
+              ))
+            }
+          </div>
+          <div class="px-1 pt-1.5" aria-hidden="true">
+            <span class="block h-1 w-5 rounded-full bg-foreground/10"></span>
+          </div>
+        </div>
+
+        <!-- 右侧内容面板：顶部摘要 + 折线图 + 环形图 -->
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <!-- 顶部摘要微条 -->
+          <div class="web-panel flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5">
+            <div class="flex min-w-0 items-center gap-1.5">
+              <span class="size-1.5 shrink-0 rounded-full bg-[var(--web-accent)]" aria-hidden="true"></span>
+              <span class="truncate font-mono text-[10.5px] font-medium text-foreground" data-web-badge>
+                Interactive UI
+              </span>
+            </div>
+            <span class="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums" data-web-meta>
+              60fps · SSR
+            </span>
+          </div>
+
+          <!-- 底部双图表区 -->
+          <div class="grid grid-cols-[1.32fr_1fr] gap-1.5">
+            <!-- 左下：可探索折线面积图 -->
+            <div class="web-panel relative flex items-center rounded-lg border p-1.5" data-web-chart>
+              <svg
+                viewBox="0 0 168 72"
+                class="block h-auto w-full overflow-visible"
+                aria-label="交互式折线图"
+                role="img"
+              >
+                <defs>
+                  <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--web-accent)" stop-opacity="0.26" />
+                    <stop offset="100%" stop-color="var(--web-accent)" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+
+                <!-- 横向虚线网格 -->
+                <line x1="6" y1="16" x2="162" y2="16" class="web-grid-line" />
+                <line x1="6" y1="36" x2="162" y2="36" class="web-grid-line" />
+                <line x1="6" y1="56" x2="162" y2="56" class="web-grid-line" />
+
+                <!-- 面积渐变与主折线 -->
+                <path d={initialAreaPath} fill={`url(#${areaGradId})`} data-web-area />
+                <path
+                  d={initialLinePath}
+                  fill="none"
+                  stroke="var(--web-accent)"
+                  stroke-width="2.1"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  data-web-line
+                />
+
+                <!-- 悬停垂直引导线与焦点外圈 -->
+                <line x1="121" y1="10" x2="121" y2="66" class="web-guide-line" data-web-guide />
+                <circle cx="121" cy="21" r="6" class="web-focus-halo" data-web-halo />
+
+                <!-- 5 个可悬停/聚焦数据点 -->
+                {
+                  initialPoints.map((pt, i) => (
+                    <g
+                      class="web-point"
+                      data-web-point={String(i)}
+                      tabindex="0"
+                      role="button"
+                      aria-label={`数据点 ${i + 1}，数值 ${pt.val}`}
+                    >
+                      <circle cx={pt.x} cy={pt.y} r="10" fill="transparent" />
+                      <circle cx={pt.x} cy={pt.y} r="2.6" class="web-point-dot" data-web-dot={String(i)} />
+                    </g>
+                  ))
+                }
+              </svg>
+
+              <!-- 折点浮动读数标签 -->
+              <span class="web-chart-pill font-mono text-[10px] font-semibold tabular-nums" data-web-pill aria-hidden="true">
+                88
+              </span>
+            </div>
+
+            <!-- 右下：交互式环形进度图 -->
+            <div class="web-panel web-donut-panel relative flex items-center justify-center rounded-lg border p-1.5">
+              <div class="relative grid place-items-center">
+                <svg viewBox="0 0 68 68" class="web-donut-svg size-11" aria-hidden="true">
+                  <defs>
+                    <linearGradient id={donutGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="var(--web-accent)" />
+                      <stop offset="100%" stop-color="var(--web-accent-hi)" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="34" cy="34" r={donutRadius} fill="none" stroke-width="6.5" class="web-donut-track" />
+                  <circle
+                    cx="34"
+                    cy="34"
+                    r={donutRadius}
+                    fill="none"
+                    stroke={`url(#${donutGradId})`}
+                    stroke-width="6.5"
+                    stroke-linecap="round"
+                    stroke-dasharray={donutCircumference.toFixed(2)}
+                    stroke-dashoffset={initialDashOffset.toFixed(2)}
+                    transform="rotate(-90 34 34)"
+                    class="web-donut-arc"
+                    data-web-donut
+                    data-circumference={donutCircumference.toFixed(2)}
+                  />
+                </svg>
+                <span
+                  class="pointer-events-none absolute font-mono text-[10px] font-semibold tracking-tight text-foreground tabular-nums"
+                  data-web-donut-val
+                >
+                  78%
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</article>
+
+<style>
+  /* ---------- 双主题光泽卡片本体 + 青蓝数据语义色 ---------- */
+  .web-craft-card {
+    --web-accent: #0891b2;
+    --web-accent-hi: #38bdf8;
+    --web-accent-text: #0e7490;
+    --web-accent-soft: rgb(8 145 178 / 0.12);
+
+    background:
+      radial-gradient(circle at 52% 38%, rgb(8 145 178 / 0.08), transparent 58%),
+      linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, #faf8f4, var(--accent) var(--cap-tint, 0%)) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.96),
+      inset 0 -24px 64px -24px rgb(217 93 34 / 0.06),
+      0 1px 2px rgb(20 20 19 / 0.04),
+      0 12px 28px -6px rgb(20 20 19 / 0.07);
+  }
+
+  :global(.dark) .web-craft-card {
+    --web-accent: #22d3ee;
+    --web-accent-hi: #7dd3fc;
+    --web-accent-text: #67e8f9;
+    --web-accent-soft: rgb(34 211 238 / 0.15);
+
+    background:
+      radial-gradient(circle at 52% 38%, rgb(34 211 238 / 0.13), transparent 58%),
+      linear-gradient(180deg, #17171b 0%, color-mix(in srgb, #111114, var(--accent) var(--cap-tint, 0%)) 100%);
+    border-color: rgb(255 255 255 / 0.11);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.11),
+      inset 0 -24px 80px -20px rgb(255 255 255 / 0.1),
+      0 14px 36px -10px rgb(0 0 0 / 0.65);
+  }
+
+  .web-stage {
+    transform-origin: center 48%;
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .web-craft-card:hover .web-stage {
+      transform: scale(1.015);
+    }
+  }
+
+  /* ---------- 微型产品窗口 ---------- */
+  .web-window {
+    container-type: inline-size;
+    border-color: rgb(20 20 19 / 0.11);
+    background: linear-gradient(180deg, #ffffff 0%, #f7f5f0 100%);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 8px 24px -8px rgb(20 20 19 / 0.09);
+  }
+
+  .web-body {
+    grid-template-columns: 48px 1fr;
+  }
+
+  @container (min-width: 296px) {
+    .web-body {
+      grid-template-columns: 68px 1fr;
+      gap: 0.5rem;
+      padding: 0.625rem;
+    }
+    .web-donut-svg {
+      width: 3.5rem;
+      height: 3.5rem;
+    }
+  }
+
+  @container (max-width: 295px) {
+    [data-web-meta] {
+      display: none;
+    }
+  }
+
+  :global(.dark) .web-window {
+    border-color: rgb(255 255 255 / 0.1);
+    background: linear-gradient(180deg, #1b1b20 0%, #131317 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 14px 30px -10px rgb(0 0 0 / 0.7);
+  }
+
+  .web-chrome {
+    border-color: rgb(20 20 19 / 0.08);
+    background: rgb(20 20 19 / 0.02);
+  }
+
+  :global(.dark) .web-chrome {
+    border-color: rgb(255 255 255 / 0.07);
+    background: rgb(255 255 255 / 0.025);
+  }
+
+  .web-sidebar,
+  .web-panel {
+    border-color: rgb(20 20 19 / 0.07);
+    background: rgb(255 255 255 / 0.72);
+  }
+
+  :global(.dark) .web-sidebar,
+  :global(.dark) .web-panel {
+    border-color: rgb(255 255 255 / 0.07);
+    background: rgb(255 255 255 / 0.03);
+  }
+
+  /* ---------- 左侧交互式切换按钮 ---------- */
+  .web-nav-btn {
+    background: transparent;
+  }
+
+  .web-nav-btn:hover {
+    background: rgb(20 20 19 / 0.04);
+  }
+
+  :global(.dark) .web-nav-btn:hover {
+    background: rgb(255 255 255 / 0.05);
+  }
+
+  .web-nav-btn[aria-pressed='true'] {
+    background: var(--web-accent-soft);
+  }
+
+  .web-nav-bar {
+    background: rgb(20 20 19 / 0.16);
+  }
+
+  :global(.dark) .web-nav-bar {
+    background: rgb(255 255 255 / 0.18);
+  }
+
+  .web-nav-btn[aria-pressed='true'] .web-nav-bar {
+    background: var(--web-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--web-accent) 45%, transparent);
+  }
+
+  .web-nav-btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  /* ---------- 折线图与焦点控制 ---------- */
+  .web-grid-line {
+    stroke: rgb(20 20 19 / 0.08);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+
+  :global(.dark) .web-grid-line {
+    stroke: rgb(255 255 255 / 0.08);
+  }
+
+  .web-guide-line {
+    stroke: color-mix(in srgb, var(--web-accent) 45%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out);
+  }
+
+  .web-focus-halo {
+    fill: color-mix(in srgb, var(--web-accent) 20%, transparent);
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out);
+  }
+
+  [data-web-chart][data-hovered='true'] .web-guide-line,
+  [data-web-chart][data-hovered='true'] .web-focus-halo {
+    opacity: 1;
+  }
+
+  .web-point {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .web-point-dot {
+    fill: var(--card);
+    stroke: var(--web-accent);
+    stroke-width: 1.8;
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-spring);
+  }
+
+  .web-point:hover .web-point-dot,
+  .web-point:focus-visible .web-point-dot,
+  .web-point[data-active='true'] .web-point-dot {
+    opacity: 1;
+  }
+
+  .web-point:focus-visible .web-point-dot {
+    stroke: var(--ring);
+    stroke-width: 2.2;
+  }
+
+  .web-chart-pill {
+    pointer-events: none;
+    position: absolute;
+    top: 0.3rem;
+    right: 0.4rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    padding: 0.08rem 0.36rem;
+    color: var(--web-accent-text);
+    opacity: 0;
+    transform: translateY(2px);
+    transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-spring);
+  }
+
+  [data-web-chart][data-hovered='true'] .web-chart-pill {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- 环形图 ---------- */
+  .web-donut-track {
+    stroke: rgb(20 20 19 / 0.08);
+  }
+
+  :global(.dark) .web-donut-track {
+    stroke: rgb(255 255 255 / 0.09);
+  }
+
+  .web-donut-arc {
+    transition: stroke-dashoffset 480ms var(--ease-spring), filter 220ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .web-donut-panel:hover .web-donut-arc {
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--web-accent) 45%, transparent));
+    }
+  }
+</style>
+
+<script>
+  interface ChartPreset {
+    route: string;
+    badge: string;
+    meta: string;
+    donut: number;
+    points: ReadonlyArray<{ x: number; y: number; val: number }>;
+  }
+
+  const PRESETS: readonly ChartPreset[] = [
+    {
+      route: 'ui / overview',
+      badge: 'Interactive UI',
+      meta: '60fps · SSR',
+      donut: 78,
+      points: [
+        { x: 10, y: 54, val: 42 },
+        { x: 47, y: 40, val: 64 },
+        { x: 84, y: 48, val: 52 },
+        { x: 121, y: 21, val: 88 },
+        { x: 158, y: 31, val: 76 },
+      ],
+    },
+    {
+      route: 'ui / analytics',
+      badge: 'Data Viz',
+      meta: '5 pts · Live',
+      donut: 91,
+      points: [
+        { x: 10, y: 58, val: 34 },
+        { x: 47, y: 46, val: 56 },
+        { x: 84, y: 34, val: 72 },
+        { x: 121, y: 26, val: 84 },
+        { x: 158, y: 14, val: 96 },
+      ],
+    },
+    {
+      route: 'ui / tokens',
+      badge: 'Design System',
+      meta: 'Tokens · v4',
+      donut: 96,
+      points: [
+        { x: 10, y: 42, val: 60 },
+        { x: 47, y: 25, val: 84 },
+        { x: 84, y: 33, val: 74 },
+        { x: 121, y: 18, val: 92 },
+        { x: 158, y: 20, val: 90 },
+      ],
+    },
+  ];
+
+  const win = window as unknown as {
+    __webCardBound?: boolean;
+    __webAnimTimers?: WeakMap<HTMLElement, number>;
+  };
+
+  const toLinePath = (pts: ReadonlyArray<{ x: number; y: number }>) =>
+    pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+  const toAreaPath = (pts: ReadonlyArray<{ x: number; y: number }>) =>
+    `${toLinePath(pts)} L ${pts[pts.length - 1].x.toFixed(1)},68 L ${pts[0].x.toFixed(1)},68 Z`;
+
+  const applyStageState = (stage: HTMLElement, presetIdx: number) => {
+    const preset = PRESETS[presetIdx];
+    if (!preset) return;
+
+    stage.dataset.preset = String(presetIdx);
+
+    stage.querySelectorAll<HTMLButtonElement>('[data-web-tab]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.webTab === String(presetIdx)));
+    });
+
+    const routeEl = stage.querySelector<HTMLElement>('[data-web-route]');
+    const badgeEl = stage.querySelector<HTMLElement>('[data-web-badge]');
+    const metaEl = stage.querySelector<HTMLElement>('[data-web-meta]');
+    const donutEl = stage.querySelector<SVGCircleElement>('[data-web-donut]');
+    const donutValEl = stage.querySelector<HTMLElement>('[data-web-donut-val]');
+
+    if (routeEl) routeEl.textContent = preset.route;
+    if (badgeEl) badgeEl.textContent = preset.badge;
+    if (metaEl) metaEl.textContent = preset.meta;
+    if (donutValEl) donutValEl.textContent = `${preset.donut}%`;
+    if (donutEl) {
+      const c = Number(donutEl.dataset.circumference) || 144.51;
+      donutEl.setAttribute('stroke-dashoffset', (c * (1 - preset.donut / 100)).toFixed(2));
+    }
+
+    const lineEl = stage.querySelector<SVGPathElement>('[data-web-line]');
+    const areaEl = stage.querySelector<SVGPathElement>('[data-web-area]');
+    const dotGroups = [...stage.querySelectorAll<SVGGElement>('[data-web-point]')];
+    if (!lineEl || !areaEl) return;
+
+    const currentYs = dotGroups.map((g, idx) => {
+      const dot = g.querySelector<SVGCircleElement>('[data-web-dot]');
+      return Number(dot?.getAttribute('cy')) || preset.points[idx].y;
+    });
+
+    if (!win.__webAnimTimers) win.__webAnimTimers = new WeakMap();
+    const prevRaf = win.__webAnimTimers.get(stage);
+    if (prevRaf) cancelAnimationFrame(prevRaf);
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const renderPoints = (ys: number[]) => {
+      const pts = preset.points.map((p, idx) => ({ x: p.x, y: ys[idx], val: p.val }));
+      lineEl.setAttribute('d', toLinePath(pts));
+      areaEl.setAttribute('d', toAreaPath(pts));
+      dotGroups.forEach((g, idx) => {
+        const pt = pts[idx];
+        g.setAttribute('aria-label', `数据点 ${idx + 1}，数值 ${pt.val}`);
+        g.querySelectorAll<SVGCircleElement>('circle').forEach((c) => {
+          c.setAttribute('cx', pt.x.toFixed(1));
+          c.setAttribute('cy', pt.y.toFixed(1));
+        });
+      });
+    };
+
+    if (reduced) {
+      renderPoints(preset.points.map((p) => p.y));
+      return;
+    }
+
+    const startTime = performance.now();
+    const duration = 340;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const interpolated = preset.points.map((p, idx) => currentYs[idx] + (p.y - currentYs[idx]) * eased);
+      renderPoints(interpolated);
+      if (t < 1) {
+        win.__webAnimTimers?.set(stage, requestAnimationFrame(tick));
+      }
+    };
+    win.__webAnimTimers.set(stage, requestAnimationFrame(tick));
+  };
+
+  const focusChartPoint = (stage: HTMLElement, pointIdx: number | null) => {
+    const chartWrap = stage.querySelector<HTMLElement>('[data-web-chart]');
+    if (!chartWrap) return;
+
+    if (pointIdx === null) {
+      delete chartWrap.dataset.hovered;
+      stage.querySelectorAll<SVGGElement>('[data-web-point]').forEach((g) => g.removeAttribute('data-active'));
+      return;
+    }
+
+    const presetIdx = Number(stage.dataset.preset ?? '0');
+    const preset = PRESETS[presetIdx] ?? PRESETS[0];
+    const pt = preset.points[pointIdx];
+    if (!pt) return;
+
+    const guideEl = chartWrap.querySelector<SVGLineElement>('[data-web-guide]');
+    const haloEl = chartWrap.querySelector<SVGCircleElement>('[data-web-halo]');
+    const pillEl = chartWrap.querySelector<HTMLElement>('[data-web-pill]');
+
+    if (guideEl) {
+      guideEl.setAttribute('x1', pt.x.toFixed(1));
+      guideEl.setAttribute('x2', pt.x.toFixed(1));
+    }
+    if (haloEl) {
+      haloEl.setAttribute('cx', pt.x.toFixed(1));
+      haloEl.setAttribute('cy', pt.y.toFixed(1));
+    }
+    if (pillEl) {
+      pillEl.textContent = `${pt.val}`;
+    }
+
+    chartWrap.querySelectorAll<SVGGElement>('[data-web-point]').forEach((g, idx) => {
+      if (idx === pointIdx) g.setAttribute('data-active', 'true');
+      else g.removeAttribute('data-active');
+    });
+    chartWrap.dataset.hovered = 'true';
+  };
+
+  if (!win.__webCardBound) {
+    win.__webCardBound = true;
+
+    document.addEventListener('click', (e) => {
+      const tabBtn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-web-tab]');
+      if (!tabBtn) return;
+      const stage = tabBtn.closest<HTMLElement>('[data-web-stage]');
+      if (!stage) return;
+      const idx = Number(tabBtn.dataset.webTab ?? '0');
+      focusChartPoint(stage, null);
+      applyStageState(stage, idx);
+    });
+
+    document.addEventListener('pointerover', (e) => {
+      const ptEl = (e.target as Element | null)?.closest<SVGGElement>('[data-web-point]');
+      if (!ptEl) return;
+      const stage = ptEl.closest<HTMLElement>('[data-web-stage]');
+      if (!stage) return;
+      focusChartPoint(stage, Number(ptEl.dataset.webPoint ?? '0'));
+    });
+
+    document.addEventListener('pointerout', (e) => {
+      const chart = (e.target as Element | null)?.closest<HTMLElement>('[data-web-chart]');
+      if (!chart) return;
+      const related = e.relatedTarget as Node | null;
+      if (related && chart.contains(related)) return;
+      const stage = chart.closest<HTMLElement>('[data-web-stage]');
+      if (stage) focusChartPoint(stage, null);
+    });
+
+    document.addEventListener('focusin', (e) => {
+      const ptEl = (e.target as Element | null)?.closest<SVGGElement>('[data-web-point]');
+      if (!ptEl) return;
+      const stage = ptEl.closest<HTMLElement>('[data-web-stage]');
+      if (!stage) return;
+      focusChartPoint(stage, Number(ptEl.dataset.webPoint ?? '0'));
+    });
+
+    document.addEventListener('focusout', (e) => {
+      const chart = (e.target as Element | null)?.closest<HTMLElement>('[data-web-chart]');
+      if (!chart) return;
+      const related = e.relatedTarget as Node | null;
+      if (related && chart.contains(related)) return;
+      const stage = chart.closest<HTMLElement>('[data-web-stage]');
+      if (stage) focusChartPoint(stage, null);
+    });
+  }
+</script>

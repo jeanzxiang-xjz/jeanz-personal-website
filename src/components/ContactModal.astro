@@ -1,0 +1,362 @@
+---
+import { site } from '../data/site';
+
+const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.email}`;
+---
+
+<dialog
+  id="contact-modal"
+  data-contact-email={site.email}
+  data-contact-endpoint={endpoint}
+  data-contact-owner={site.cnName}
+  aria-labelledby="contact-modal-title"
+  class="m-auto w-[min(calc(100vw-2rem),30rem)] rounded-2xl border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-xs"
+>
+  <div class="relative p-6 sm:p-8">
+    <button
+      type="button"
+      data-contact-close
+      aria-label="关闭弹窗"
+      class="absolute right-5 top-5 grid size-8 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+
+    <h2 id="contact-modal-title" class="pr-8 text-2xl font-bold tracking-tight text-foreground">联系我</h2>
+    <p class="mt-2 text-sm leading-relaxed text-secondary-foreground">
+      我通常回复很快，随时欢迎联系我！无论是工作机会、技术交流，还是单纯交个朋友，都很乐意收到你的来信。
+    </p>
+
+    <form data-contact-form data-astro-reload method="post" class="mt-6 grid gap-4">
+      <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+
+      <label
+        class="flex items-center gap-3 rounded-xl border bg-background/65 px-4 py-3 transition-colors focus-within:border-foreground/55 focus-within:ring-1 focus-within:ring-ring"
+      >
+        <svg
+          class="size-4 shrink-0 text-muted-foreground"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+        <input
+          type="text"
+          name="name"
+          required
+          maxlength="80"
+          autocomplete="name"
+          placeholder="你的称呼"
+          class="w-full bg-transparent text-base text-foreground caret-accent placeholder:text-muted-foreground/80 focus:outline-none sm:text-sm"
+        />
+      </label>
+
+      <label
+        class="flex items-center gap-3 rounded-xl border bg-background/65 px-4 py-3 transition-colors focus-within:border-foreground/55 focus-within:ring-1 focus-within:ring-ring"
+      >
+        <svg
+          class="size-4 shrink-0 text-muted-foreground"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3 7 9 6 9-6" />
+        </svg>
+        <input
+          type="email"
+          name="email"
+          required
+          maxlength="120"
+          autocomplete="email"
+          placeholder="你的邮箱（方便我回信给你）"
+          class="w-full bg-transparent text-base text-foreground caret-accent placeholder:text-muted-foreground/80 focus:outline-none sm:text-sm"
+        />
+      </label>
+
+      <label
+        class="flex items-start gap-3 rounded-xl border bg-background/65 px-4 py-3.5 transition-colors focus-within:border-foreground/55 focus-within:ring-1 focus-within:ring-ring"
+      >
+        <svg
+          class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <textarea
+          name="message"
+          rows="4"
+          required
+          maxlength="3000"
+          placeholder="想聊些什么？随便写几句就好..."
+          class="min-h-[6.75rem] w-full resize-y bg-transparent text-base leading-relaxed text-foreground caret-accent placeholder:text-muted-foreground/80 focus:outline-none sm:text-sm"
+        ></textarea>
+      </label>
+
+      <p data-contact-feedback role="status" class="hidden rounded-xl border px-4 py-3 text-xs leading-relaxed"></p>
+
+      <div class="mt-2 flex items-center justify-between gap-3 pt-0.5">
+        <button type="button" data-contact-close class="btn btn-outline h-10 cursor-pointer px-4">关闭</button>
+        <button type="submit" data-contact-submit class="btn btn-primary h-10 cursor-pointer px-5">发送消息</button>
+      </div>
+    </form>
+
+    <div data-contact-success class="mt-6 hidden rounded-xl border border-positive/30 bg-positive/10 p-5 text-sm">
+      <p class="font-medium text-positive">消息已提交</p>
+      <p class="mt-1.5 leading-relaxed text-secondary-foreground">
+        感谢来信，我会尽快查看并回复。
+      </p>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" data-contact-copy class="btn btn-outline h-9 cursor-pointer px-3.5 text-xs">
+          复制我的邮箱
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-contact-again class="btn btn-outline h-9 cursor-pointer px-3.5 text-xs">
+            再写一封
+          </button>
+          <button type="button" data-contact-close class="btn btn-primary h-9 cursor-pointer px-3.5 text-xs">
+            完成
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  #contact-modal[open] {
+    animation: contact-modal-in 180ms var(--ease-out) both;
+  }
+  #contact-modal[open]::backdrop {
+    animation: contact-backdrop-in 180ms var(--ease-out) both;
+  }
+  @keyframes contact-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes contact-backdrop-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  const win = window as unknown as Record<string, boolean>;
+
+  const getEls = () => {
+    const dialog = document.getElementById('contact-modal') as HTMLDialogElement | null;
+    if (!dialog) return null;
+    return {
+      dialog,
+      form: dialog.querySelector<HTMLFormElement>('[data-contact-form]'),
+      submitBtn: dialog.querySelector<HTMLButtonElement>('[data-contact-submit]'),
+      feedback: dialog.querySelector<HTMLElement>('[data-contact-feedback]'),
+      successBox: dialog.querySelector<HTMLElement>('[data-contact-success]'),
+      copyBtn: dialog.querySelector<HTMLButtonElement>('[data-contact-copy]'),
+      nameInput: dialog.querySelector<HTMLInputElement>('input[name="name"]'),
+    };
+  };
+
+  const resetModal = () => {
+    const els = getEls();
+    if (!els) return;
+    els.form?.classList.remove('hidden');
+    els.successBox?.classList.add('hidden');
+    if (els.feedback) {
+      els.feedback.textContent = '';
+      els.feedback.classList.add('hidden');
+      els.feedback.classList.remove(
+        'border-amber-500/30',
+        'bg-amber-500/10',
+        'text-amber-700',
+        'dark:text-amber-300',
+      );
+    }
+    if (els.submitBtn) {
+      els.submitBtn.disabled = false;
+      els.submitBtn.textContent = '发送消息';
+    }
+  };
+
+  const openContactModal = () => {
+    const els = getEls();
+    if (!els) return false;
+    resetModal();
+    if (!els.dialog.open) els.dialog.showModal();
+    requestAnimationFrame(() => els.nameInput?.focus({ preventScroll: true }));
+    return true;
+  };
+
+  if (!win.__contactModalBound) {
+    win.__contactModalBound = true;
+
+    document.addEventListener(
+      'click',
+      (event) => {
+        const target = event.target as Element | null;
+        if (!target) return;
+
+        // 1. 在捕获阶段优先拦截全站 mailto 链接与 [data-contact-open] 触发器，阻止 ClientRouter 滚向底部 #contact 锚点
+        const trigger = target.closest<HTMLElement>('a[href^="mailto:"], [data-contact-open]');
+        if (trigger && !trigger.hasAttribute('data-direct-mailto')) {
+          if (openContactModal()) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          return;
+        }
+
+        const els = getEls();
+        if (!els) return;
+
+        // 2. 点击关闭按钮或遮罩层关闭
+        if (target.closest('[data-contact-close]') || event.target === els.dialog) {
+          els.dialog.close();
+          return;
+        }
+
+        // 3. 再写一封
+        if (target.closest('[data-contact-again]')) {
+          els.form?.reset();
+          resetModal();
+          requestAnimationFrame(() => els.nameInput?.focus({ preventScroll: true }));
+          return;
+        }
+
+        // 4. 复制邮箱
+        const copyBtn = target.closest<HTMLButtonElement>('[data-contact-copy]');
+        if (copyBtn) {
+          const email = els.dialog.dataset.contactEmail ?? '';
+          navigator.clipboard?.writeText(email).then(() => {
+            copyBtn.textContent = '已复制邮箱';
+            setTimeout(() => {
+              copyBtn.textContent = '复制我的邮箱';
+            }, 1800);
+          });
+        }
+      },
+      true,
+    );
+
+    document.addEventListener('submit', async (event) => {
+      const form = (event.target as Element | null)?.closest<HTMLFormElement>('[data-contact-form]');
+      if (!form) return;
+      event.preventDefault();
+
+      const els = getEls();
+      if (!els || !els.submitBtn || !els.feedback) return;
+
+      const data = new FormData(form);
+      if (String(data.get('_honey') ?? '').trim()) return;
+
+      const name = String(data.get('name') ?? '').trim();
+      const senderEmail = String(data.get('email') ?? '').trim();
+      const message = String(data.get('message') ?? '').trim();
+      const targetEmail = els.dialog.dataset.contactEmail ?? '';
+      const endpoint = els.dialog.dataset.contactEndpoint ?? '';
+      const owner = els.dialog.dataset.contactOwner ?? 'Jeanz';
+
+      els.submitBtn.disabled = true;
+      els.submitBtn.textContent = '发送中…';
+      els.feedback.classList.add('hidden');
+
+      let serverError = '';
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          signal: AbortSignal.timeout(15_000),
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name,
+            email: senderEmail,
+            message,
+            pageUrl: window.location.href,
+            _honey: '',
+            _replyto: senderEmail,
+            _subject: `[个人主页来信] 来自 ${name} 的消息`,
+            _template: 'table',
+          }),
+        });
+
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || (payload?.success !== true && payload?.success !== 'true')) {
+          if (typeof payload?.error === 'string' && payload.error.trim()) {
+            serverError = payload.error.trim();
+          } else if (res.status === 429) {
+            serverError = '提交过于频繁，请稍后再试';
+          }
+          throw new Error(serverError || '投递服务未确认提交');
+        }
+
+        form.reset();
+        form.classList.add('hidden');
+        els.successBox?.classList.remove('hidden');
+      } catch {
+        // 保留表单内容，并提供访客可以主动打开的预填邮件。
+        const subject = encodeURIComponent(`来自 ${name} 的消息 · 给${owner}`);
+        const body = encodeURIComponent(`称呼：${name}\n回复邮箱：${senderEmail}\n\n${message}`);
+        const mailtoHref = `mailto:${targetEmail}?subject=${subject}&body=${body}`;
+
+        const linkEl = document.createElement('a');
+        linkEl.href = mailtoHref;
+        linkEl.className = 'ml-1 font-medium underline';
+        linkEl.textContent = '用系统邮件发送';
+        linkEl.setAttribute('data-direct-mailto', '');
+
+        const emailSpan = document.createElement('span');
+        emailSpan.className = 'font-mono';
+        emailSpan.textContent = targetEmail;
+
+        const leadText = serverError ? `${serverError}。你也可以` : '暂时无法确认提交。请重试，或';
+        els.feedback.replaceChildren(
+          document.createTextNode(leadText),
+          linkEl,
+          document.createTextNode('。收件邮箱为 '),
+          emailSpan,
+          document.createTextNode('。'),
+        );
+        els.feedback.classList.remove('hidden');
+        els.feedback.classList.add(
+          'border-amber-500/30',
+          'bg-amber-500/10',
+          'text-amber-700',
+          'dark:text-amber-300',
+        );
+      } finally {
+        els.submitBtn.disabled = false;
+        els.submitBtn.textContent = '发送消息';
+      }
+    });
+  }
+</script>

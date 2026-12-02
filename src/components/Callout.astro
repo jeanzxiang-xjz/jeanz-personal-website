@@ -1,0 +1,69 @@
+---
+type CalloutType = 'summary' | 'tip' | 'note' | 'warning' | 'done';
+
+interface Props {
+  type?: CalloutType;
+  title?: string;
+}
+
+const META: Record<
+  CalloutType,
+  {
+    defaultTitle: string;
+    border: string;
+    bg: string;
+    accent: string;
+    icon: string;
+  }
+> = {
+  summary: {
+    defaultTitle: '核心结论',
+    border: 'border-violet-500/25 dark:border-violet-400/25',
+    bg: 'bg-violet-500/[0.045] dark:bg-violet-400/[0.06]',
+    accent: 'text-violet-600 dark:text-violet-300',
+    icon: '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 7h6m-6 4h4"/>',
+  },
+  tip: {
+    defaultTitle: '经验提示',
+    border: 'border-emerald-500/25 dark:border-emerald-400/25',
+    bg: 'bg-emerald-500/[0.045] dark:bg-emerald-400/[0.06]',
+    accent: 'text-emerald-600 dark:text-emerald-300',
+    icon: '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 18h6m-5 3h4M12 2a7 7 0 0 0-4 12.74V16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-1.26A7 7 0 0 0 12 2Z"/>',
+  },
+  note: {
+    defaultTitle: '判断标准',
+    border: 'border-sky-500/25 dark:border-sky-400/25',
+    bg: 'bg-sky-500/[0.045] dark:bg-sky-400/[0.06]',
+    accent: 'text-sky-600 dark:text-sky-300',
+    icon: '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>',
+  },
+  warning: {
+    defaultTitle: '注意事项',
+    border: 'border-amber-500/30 dark:border-amber-400/30',
+    bg: 'bg-amber-500/[0.05] dark:bg-amber-400/[0.06]',
+    accent: 'text-amber-600 dark:text-amber-300',
+    icon: '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>',
+  },
+  done: {
+    defaultTitle: '最终目标',
+    border: 'border-emerald-500/25 dark:border-emerald-400/25',
+    bg: 'bg-emerald-500/[0.045] dark:bg-emerald-400/[0.06]',
+    accent: 'text-emerald-600 dark:text-emerald-300',
+    icon: '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>',
+  },
+};
+
+const { type = 'note', title } = Astro.props;
+const meta = META[type];
+const heading = title ?? meta.defaultTitle;
+---
+
+<aside class:list={['callout not-prose my-6 rounded-2xl border px-5 py-4', meta.border, meta.bg]}>
+  <div class:list={['flex items-center gap-2 text-sm font-semibold tracking-wide', meta.accent]}>
+    <svg class="size-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true" set:html={meta.icon} />
+    <span>{heading}</span>
+  </div>
+  <div class="callout-body mt-2 text-[0.98rem] leading-[1.8] [&>p+p]:mt-2.5 [&>p]:m-0 [&_strong]:font-semibold [&_strong]:text-foreground">
+    <slot />
+  </div>
+</aside>

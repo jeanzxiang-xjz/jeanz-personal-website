@@ -1,0 +1,83 @@
+---
+import { Image } from 'astro:assets';
+import type { Work } from '../lib/content';
+
+/** 作品封面。没有封面图的作品用代码绘制其真实的架构与性能规格面板（Moment 2） */
+interface Props {
+  work: Work;
+  /** 首屏内的封面传 true，立即加载 */
+  eager?: boolean;
+  /** 宽高比的 Tailwind 类，默认 16:10 */
+  aspect?: string;
+}
+const { work, eager = false, aspect = 'aspect-[16/10]' } = Astro.props;
+const { cover, coverAlt, title, stack } = work.data;
+---
+
+<div
+  class:list={[
+    'relative overflow-hidden rounded-xl border bg-muted/35 transition-colors group-hover:border-accent/30',
+    aspect,
+  ]}
+>
+  {
+    cover ? (
+      <Image
+        src={cover}
+        alt={coverAlt ?? `${title} 的封面`}
+        widths={[480, 800, 1200]}
+        sizes="(min-width: 1024px) 40rem, 100vw"
+        loading={eager ? 'eager' : 'lazy'}
+        class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+      />
+    ) : (
+      <div class="flex size-full flex-col justify-between p-5 sm:p-6" aria-hidden="true">
+        <div class="flex items-center justify-between border-b pb-3 font-mono text-xs">
+          <div class="flex items-center gap-2">
+            <span class="size-2 rounded-full bg-positive" />
+            <span class="font-medium text-foreground">Arch.spec // {work.id}</span>
+          </div>
+          <span class="text-muted-foreground tabular-nums">Static · Zero-runtime</span>
+        </div>
+
+        <div class="my-auto grid gap-3 py-3 sm:grid-cols-3">
+          <div class="rounded-xl border bg-card p-3.5 transition-transform duration-300 group-hover:-translate-y-0.5">
+            <span class="font-mono text-xs text-muted-foreground">Framework JS</span>
+            <p class="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">0&nbsp;KB</p>
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div class="h-full w-1/12 rounded-full bg-accent" />
+            </div>
+            <span class="mt-1.5 block text-xs leading-[1.4] text-secondary-foreground">纯静态构建直出</span>
+          </div>
+          <div class="rounded-xl border bg-card p-3.5 transition-transform duration-300 delay-75 group-hover:-translate-y-0.5">
+            <span class="font-mono text-xs text-muted-foreground">Web fonts</span>
+            <p class="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">0&nbsp;Req</p>
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div class="h-full w-1/12 rounded-full bg-accent" />
+            </div>
+            <span class="mt-1.5 block text-xs leading-[1.4] text-secondary-foreground">系统原生字栈</span>
+          </div>
+          <div class="rounded-xl border bg-card p-3.5 transition-transform duration-300 delay-150 group-hover:-translate-y-0.5">
+            <span class="font-mono text-xs text-muted-foreground">Lighthouse</span>
+            <p class="mt-1 font-mono text-2xl font-semibold text-positive tabular-nums">
+              100<span class="text-sm font-normal text-muted-foreground">/100</span>
+            </p>
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div class="h-full w-full rounded-full bg-positive" />
+            </div>
+            <span class="mt-1.5 block text-xs leading-[1.4] text-secondary-foreground">国内网络零外链</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3 font-mono text-xs text-muted-foreground">
+          <div class="flex flex-wrap items-center gap-1.5">
+            {stack.slice(0, 4).map((item) => (
+              <span class="rounded-[4px] border bg-card px-2 py-0.5 text-secondary-foreground">{item}</span>
+            ))}
+          </div>
+          <span>Print-ready PDF · Dark / Light</span>
+        </div>
+      </div>
+    )
+  }
+</div>

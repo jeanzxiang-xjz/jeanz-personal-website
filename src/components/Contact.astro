@@ -1,0 +1,72 @@
+---
+import ContactMorphButton from './ContactMorphButton.astro';
+import Icon from './Icon.astro';
+import SectionHeading from './SectionHeading.astro';
+import { site } from '../data/site';
+---
+
+<section id="contact" class="container-page py-12 sm:py-16">
+  <SectionHeading
+    spec="06 / Contact"
+    title="欢迎交流"
+    description="在线写信或通过社交平台与我联络"
+  />
+
+  <div
+    class="card spotlight-card contact-card px-5 py-8 text-center sm:px-8 sm:py-10 lg:py-12"
+    data-reveal
+  >
+    <p class="mb-2.5 text-xs font-medium tracking-wide text-secondary-foreground sm:text-sm">
+      “{site.motto}”
+    </p>
+    <h3 class="text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-[1.875rem] sm:leading-[1.2]">
+      一起聊聊？
+    </h3>
+    <p class="mx-auto mt-3 max-w-xl text-pretty text-sm leading-relaxed text-secondary-foreground sm:text-base">
+      <span class="block">想聊<span class="whitespace-nowrap">工作机会</span>、<span class="whitespace-nowrap">个人 Agent 架构</span>、<span class="whitespace-nowrap">自托管项目</span>或<span class="whitespace-nowrap">全栈工程实践</span>，</span>
+      <span class="block">或者<span class="whitespace-nowrap">单纯交个朋友</span>，<span class="whitespace-nowrap">都欢迎写信给我。</span></span>
+    </p>
+
+    <div class="contact-actions mt-7 flex flex-col items-center justify-center gap-3 md:flex-row md:gap-2.5">
+      <ContactMorphButton class="h-10 px-5 sm:h-11" />
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 md:contents">
+        {
+          site.socials.map((social) => (
+            <a
+              class="btn btn-outline h-10 shrink-0 px-3.5 text-xs sm:h-11 sm:px-4 sm:text-sm"
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name={social.icon} class={social.icon === 'xiaohongshu' ? 'h-3 w-6' : 'size-4'} />
+              <span>{social.label}</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact-card {
+    background:
+      radial-gradient(
+        76% 68% at 50% 0%,
+        color-mix(in srgb, var(--grad-from) 13%, transparent) 0%,
+        color-mix(in srgb, var(--grad-to) 9%, transparent) 38%,
+        transparent 72%
+      ),
+      var(--card);
+  }
+  :global(.dark) .contact-card {
+    background:
+      radial-gradient(
+        76% 68% at 50% 0%,
+        color-mix(in srgb, var(--grad-to) 18%, transparent) 0%,
+        color-mix(in srgb, var(--grad-from) 9%, transparent) 40%,
+        transparent 72%
+      ),
+      var(--card);
+  }
+</style>

@@ -1,0 +1,760 @@
+---
+import CapabilityCaption from './CapabilityCaption.astro';
+/**
+ * 首页「个人能力架构」卡片 02.b：多 Agent 编排动态拓扑卡片
+ * 表达 User → Orca → 4 Agents（Claude Code / Codex / Antigravity / Grok）的并行编排流，
+ * 采用全站统一的双主题暖琥珀光泽质感与流动光束，纯交互展示不设二次跳转。
+ */
+const uid = Math.random().toString(36).slice(2, 7);
+
+const gradMainId = `orch-beam-main-${uid}`;
+const gradBranchId = `orch-beam-branch-${uid}`;
+const glowFilterId = `orch-beam-glow-${uid}`;
+const codexGradId = `orch-codex-grad-${uid}`;
+const agMaskId = `orch-ag-mask-${uid}`;
+const agFilterIds = Array.from({ length: 11 }, (_, i) => `orch-ag-f${i + 1}-${uid}`);
+
+const agents = [
+  { id: 'agent-0', branch: 'branch-0', name: 'Claude Code', delay: '0.72s' },
+  { id: 'agent-1', branch: 'branch-1', name: 'Codex', delay: '0.86s' },
+  { id: 'agent-2', branch: 'branch-2', name: 'Antigravity', delay: '1.00s' },
+  { id: 'agent-3', branch: 'branch-3', name: 'Grok', delay: '1.14s' },
+] as const;
+
+const fallbackMainPath = 'M 30,94 L 170,94';
+const fallbackBranchPaths = [
+  'M 170,94 Q 241,22 312,22',
+  'M 170,94 Q 241,70 312,70',
+  'M 170,94 Q 241,118 312,118',
+  'M 170,94 Q 241,166 312,166',
+] as const;
+---
+
+<article
+  class="card spotlight-card agent-orch-card group relative flex min-w-0 flex-col justify-between overflow-hidden p-4 xl:p-[1.125rem]"
+  data-reveal
+>
+  <CapabilityCaption capability="ai" />
+
+  <!-- 顶部工程编号眉标 -->
+  <div class="relative z-20 flex items-center justify-between">
+    <span class="spec-label whitespace-nowrap text-[11px]"><span class="spec-index">02.b</span> / AI Workflow</span>
+  </div>
+
+  <!-- 中部动态拓扑画布：User → Orca → 4 Agents -->
+  <div
+    class="orch-stage relative mx-auto my-2 flex min-h-[176px] w-full max-w-[340px] items-center justify-between px-1 py-1.5"
+    data-orch-stage
+  >
+    <!-- 动态计算节点圆心的 SVG 连线与流动光束层 -->
+    <svg
+      class="pointer-events-none absolute inset-0 size-full overflow-visible"
+      viewBox="0 0 340 188"
+      fill="none"
+      aria-hidden="true"
+      data-orch-svg
+    >
+      <defs>
+        <linearGradient id={gradMainId} data-grad="main" gradientUnits="userSpaceOnUse" x1="30" y1="94" x2="170" y2="94">
+          <stop offset="0%" stop-color="var(--orch-beam-start)" stop-opacity="0.2" />
+          <stop offset="55%" stop-color="var(--orch-beam-mid)" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="var(--orch-beam-tip)" stop-opacity="1" />
+        </linearGradient>
+
+        <linearGradient id={gradBranchId} data-grad="branch" gradientUnits="userSpaceOnUse" x1="170" y1="94" x2="312" y2="94">
+          <stop offset="0%" stop-color="var(--orch-beam-start)" stop-opacity="0.35" />
+          <stop offset="55%" stop-color="var(--orch-beam-mid)" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="var(--orch-beam-tip)" stop-opacity="1" />
+        </linearGradient>
+
+        <filter id={glowFilterId} x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="2.4" />
+        </filter>
+      </defs>
+
+      <!-- 静态工程细轨 -->
+      <path class="orch-track" data-track="main" d={fallbackMainPath} />
+      {
+        agents.map((agent, i) => (
+          <path class="orch-track" data-track={agent.branch} d={fallbackBranchPaths[i]} />
+        ))
+      }
+
+      <!-- 深色模式柔光辉光层 -->
+      <path
+        class="orch-beam-glow"
+        data-glow="main"
+        d={fallbackMainPath}
+        pathLength="100"
+        stroke={`url(#${gradMainId})`}
+        filter={`url(#${glowFilterId})`}
+        style="animation-delay: 0s"
+      />
+      {
+        agents.map((agent, i) => (
+          <path
+            class="orch-beam-glow"
+            data-glow={agent.branch}
+            d={fallbackBranchPaths[i]}
+            pathLength="100"
+            stroke={`url(#${gradBranchId})`}
+            filter={`url(#${glowFilterId})`}
+            style={`animation-delay: ${agent.delay}`}
+          />
+        ))
+      }
+
+      <!-- 清晰主光束层 -->
+      <path
+        class="orch-beam"
+        data-beam="main"
+        d={fallbackMainPath}
+        pathLength="100"
+        stroke={`url(#${gradMainId})`}
+        style="animation-delay: 0s"
+      />
+      {
+        agents.map((agent, i) => (
+          <path
+            class="orch-beam"
+            data-beam={agent.branch}
+            d={fallbackBranchPaths[i]}
+            pathLength="100"
+            stroke={`url(#${gradBranchId})`}
+            style={`animation-delay: ${agent.delay}`}
+          />
+        ))
+      }
+    </svg>
+
+    <!-- 左列：User 节点 -->
+    <div class="relative z-10 flex items-center justify-center">
+      <div class="orch-node size-9" data-node="user" tabindex="0" role="img" aria-label="User">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-4 text-[#141413]"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="8.5" r="3.5" />
+          <path d="M5.5 19.5c.9-3.1 3.3-4.7 6.5-4.7s5.6 1.6 6.5 4.7" />
+        </svg>
+        <span class="orch-tip orch-tip-user" aria-hidden="true">User</span>
+      </div>
+    </div>
+
+    <!-- 中列：Orca 核心编排中枢 -->
+    <div class="relative z-10 flex items-center justify-center">
+      <div class="orch-node orch-node-hub size-12" data-node="orca" tabindex="0" role="img" aria-label="Orca 编排中心">
+        <svg
+          viewBox="0 0 318.60232 202.66667"
+          fill="none"
+          class="h-auto w-6 text-[#141413]"
+          aria-hidden="true"
+        >
+          <g transform="translate(-6.6666669,-70.666669)">
+            <path
+              fill="currentColor"
+              d="m 177.81311,248.33334 c 23.82304,-41.29793 40.54045,-66.84626 49.51207,-75.66667 6.81685,-6.70196 10.07373,-8.7374 20.07265,-12.54475 34.57822,-13.16655 61.04674,-26.78733 72.37222,-37.24295 9.62924,-8.88966 9.34286,-9.01142 -23.43671,-9.964 -35.71756,-1.03796 -43.72989,0.42119 -62.17546,11.323 -16.72118,9.88265 -34.20103,30.11225 -42.74704,49.47157 -2.57353,5.82985 -14.81294,44.3056 -27.96399,87.90747 -2.86036,9.48343 -3.02466,11.71633 -0.86213,11.71633 0.44382,0 7.29659,-11.25 15.22839,-25 z m -65.14644,-8.32267 C 120,239.3326 130.5,237.50979 136,235.95998 c 5.5,-1.5498 12.25,-3.13783 15,-3.52895 2.75,-0.39111 5,-0.95485 5,-1.25275 0,-0.29789 2.15135,-7.58487 4.78078,-16.19328 8.49209,-27.80201 12.21334,-40.41629 21.13747,-71.65166 4.81891,-16.86667 11.23502,-39.185 14.25802,-49.596301 5.12803,-17.66103 5.74763,-23.07037 2.64253,-23.07037 -1.84887,0 -4.07048,6.908293 -16.72243,52.000001 -21.78975,77.65896 -20.80806,74.74393 -26.84794,79.72251 -7.5925,6.25838 -25.03916,14.82524 -36.10856,17.73044 -17.0947,4.48656 -33.410599,3.86724 -53.116765,-2.01622 -18.569242,-5.54403 -23.142662,-5.80284 -33.639754,-1.9037 -5.875424,2.18242 -9.864152,5.04363 -16.716684,11.99127 -4.95,5.0187 -9.0000001,10.02884 -9.0000001,11.13364 0,1.75174 5.9276921,2.00299 46.3333351,1.96383 25.483334,-0.0247 52.333338,-0.59969 59.666668,-1.27777 z M 252.69513,104.63708 c 12.18267,-3.48651 15.77304,-7.895503 9.63821,-11.835773 -10.19296,-6.546726 -36.19849,-1.77301 -41.19436,7.561863 -1.2556,2.3461 -0.98698,3.2037 1.68353,5.375 2.69471,2.19098 4.59991,2.47691 12.53928,1.88189 5.14899,-0.3859 12.94899,-1.72824 17.33334,-2.98298 z"
+            />
+          </g>
+        </svg>
+        <span class="orch-tip orch-tip-top" aria-hidden="true">Orca</span>
+      </div>
+    </div>
+
+    <!-- 右列：4 个并行编码代理节点 -->
+    <div class="relative z-10 flex flex-col justify-center gap-2">
+      <!-- 1. Claude Code -->
+      <div class="orch-node size-8" data-node="agent-0" tabindex="0" role="img" aria-label="Claude Code">
+        <svg viewBox="0 0 24 24" class="size-4" aria-hidden="true">
+          <path
+            fill="#D97757"
+            fill-rule="nonzero"
+            d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"
+          />
+        </svg>
+        <span class="orch-tip orch-tip-left" aria-hidden="true">Claude Code</span>
+      </div>
+
+      <!-- 2. Codex -->
+      <div class="orch-node size-8" data-node="agent-1" tabindex="0" role="img" aria-label="Codex">
+        <svg viewBox="2.2 2.2 19.6 19.6" class="size-4.5" aria-hidden="true">
+          <defs>
+            <linearGradient id={codexGradId} gradientUnits="userSpaceOnUse" x1="12" x2="12" y1="3" y2="21">
+              <stop stop-color="#B1A7FF" />
+              <stop offset=".5" stop-color="#7A9DFF" />
+              <stop offset="1" stop-color="#3941FF" />
+            </linearGradient>
+          </defs>
+          <path
+            fill={`url(#${codexGradId})`}
+            d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+          />
+        </svg>
+        <span class="orch-tip orch-tip-left" aria-hidden="true">Codex</span>
+      </div>
+
+      <!-- 3. Antigravity -->
+      <div class="orch-node size-8" data-node="agent-2" tabindex="0" role="img" aria-label="Antigravity">
+        <svg viewBox="0 0 24 24" class="size-4" aria-hidden="true">
+          <defs>
+            <filter id={agFilterIds[0]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="17.587" width="19.838" x="-3.288" y="-11.917">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="1.117" />
+            </filter>
+            <filter id={agFilterIds[1]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="38.565" width="38.9" x="4.251" y="-13.493">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="5.4" />
+            </filter>
+            <filter id={agFilterIds[2]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="36.517" width="40.955" x="-21.889" y="-10.592">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="4.591" />
+            </filter>
+            <filter id={agFilterIds[3]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="36.517" width="40.955" x="-21.889" y="-10.592">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="4.591" />
+            </filter>
+            <filter id={agFilterIds[4]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="36.595" width="36.632" x="-19.099" y="-10.278">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="4.591" />
+            </filter>
+            <filter id={agFilterIds[5]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="34.087" width="33.533" x=".981" y="8.758">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="4.363" />
+            </filter>
+            <filter id={agFilterIds[6]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="35.276" width="35.978" x="-6.143" y="-21.659">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="3.954" />
+            </filter>
+            <filter id={agFilterIds[7]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="46.523" width="45.114" x="-11.96" y="-.46">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="3.531" />
+            </filter>
+            <filter id={agFilterIds[8]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="24.054" width="25.094" x="10.485" y=".58">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="3.159" />
+            </filter>
+            <filter id={agFilterIds[9]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="30.007" width="33.508" x="5.833" y="-12.467">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="2.669" />
+            </filter>
+            <filter id={agFilterIds[10]} color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="26.151" width="22.194" x="-8.355" y="-8.876">
+              <feFlood flood-opacity="0" result="BackgroundImageFix" />
+              <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+              <feGaussianBlur stdDeviation="3.303" />
+            </filter>
+          </defs>
+          <mask id={agMaskId} maskUnits="userSpaceOnUse" x="0" y="1" width="24" height="23">
+            <path
+              d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z"
+              fill="#fff"
+            />
+          </mask>
+          <g mask={`url(#${agMaskId})`}>
+            <g filter={`url(#${agFilterIds[0]})`}>
+              <path d="M-1.018-3.992c-.408 3.591 2.686 6.89 6.91 7.37 4.225.48 7.98-2.043 8.387-5.633.408-3.59-2.686-6.89-6.91-7.37-4.225-.479-7.98 2.043-8.387 5.633z" fill="#FFE432" />
+            </g>
+            <g filter={`url(#${agFilterIds[1]})`}>
+              <path d="M15.269 7.747c1.058 4.557 5.691 7.374 10.348 6.293 4.657-1.082 7.575-5.653 6.516-10.21-1.058-4.556-5.691-7.374-10.348-6.292-4.657 1.082-7.575 5.653-6.516 10.21z" fill="#FC413D" />
+            </g>
+            <g filter={`url(#${agFilterIds[2]})`}>
+              <path d="M-12.443 10.804c1.338 4.703 7.36 7.11 13.453 5.378 6.092-1.733 9.947-6.95 8.61-11.652C8.282-.173 2.26-2.58-3.833-.848-9.925.884-13.78 6.1-12.443 10.804z" fill="#00B95C" />
+            </g>
+            <g filter={`url(#${agFilterIds[3]})`}>
+              <path d="M-12.443 10.804c1.338 4.703 7.36 7.11 13.453 5.378 6.092-1.733 9.947-6.95 8.61-11.652C8.282-.173 2.26-2.58-3.833-.848-9.925.884-13.78 6.1-12.443 10.804z" fill="#00B95C" />
+            </g>
+            <g filter={`url(#${agFilterIds[4]})`}>
+              <path d="M-7.608 14.703c3.352 3.424 9.126 3.208 12.896-.483 3.77-3.69 4.108-9.459.756-12.883C2.69-2.087-3.083-1.871-6.853 1.82c-3.77 3.69-4.108 9.458-.755 12.883z" fill="#00B95C" />
+            </g>
+            <g filter={`url(#${agFilterIds[5]})`}>
+              <path d="M9.932 27.617c1.04 4.482 5.384 7.303 9.7 6.3 4.316-1.002 6.971-5.448 5.93-9.93-1.04-4.483-5.384-7.304-9.7-6.301-4.316 1.002-6.971 5.448-5.93 9.93z" fill="#3186FF" />
+            </g>
+            <g filter={`url(#${agFilterIds[6]})`}>
+              <path d="M2.572-8.185C.392-3.329 2.778 2.472 7.9 4.771c5.122 2.3 11.042.227 13.222-4.63 2.18-4.855-.205-10.656-5.327-12.955-5.122-2.3-11.042-.227-13.222 4.63z" fill="#FBBC04" />
+            </g>
+            <g filter={`url(#${agFilterIds[7]})`}>
+              <path d="M-3.267 38.686c-5.277-2.072 3.742-19.117 5.984-24.83 2.243-5.712 8.34-8.664 13.616-6.592 5.278 2.071 11.533 13.482 9.29 19.195-2.242 5.713-23.613 14.298-28.89 12.227z" fill="#3186FF" />
+            </g>
+            <g filter={`url(#${agFilterIds[8]})`}>
+              <path d="M28.71 17.471c-1.413 1.649-5.1.808-8.236-1.878-3.135-2.687-4.531-6.201-3.118-7.85 1.412-1.649 5.1-.808 8.235 1.878s4.532 6.2 3.119 7.85z" fill="#749BFF" />
+            </g>
+            <g filter={`url(#${agFilterIds[9]})`}>
+              <path d="M18.163 9.077c5.81 3.93 12.502 4.19 14.946.577 2.443-3.612-.287-9.727-6.098-13.658-5.81-3.931-12.502-4.19-14.946-.577-2.443 3.612.287 9.727 6.098 13.658z" fill="#FC413D" />
+            </g>
+            <g filter={`url(#${agFilterIds[10]})`}>
+              <path d="M-.915 2.684c-1.44 3.473-.97 6.967 1.05 7.804 2.02.837 4.824-1.3 6.264-4.772 1.44-3.473.97-6.967-1.05-7.804-2.02-.837-4.824 1.3-6.264 4.772z" fill="#FFEE48" />
+            </g>
+          </g>
+        </svg>
+        <span class="orch-tip orch-tip-left" aria-hidden="true">Antigravity</span>
+      </div>
+
+      <!-- 4. Grok -->
+      <div class="orch-node size-8" data-node="agent-3" tabindex="0" role="img" aria-label="Grok">
+        <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" class="size-4 text-[#141413]" aria-hidden="true">
+          <path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815" />
+        </svg>
+        <span class="orch-tip orch-tip-left" aria-hidden="true">Grok</span>
+      </div>
+    </div>
+  </div>
+
+</article>
+
+<style>
+  /* ---------- 双主题光泽卡片本体 ---------- */
+  .agent-orch-card {
+    --orch-track: rgb(20 20 19 / 0.13);
+    --orch-beam-start: #f59e0b;
+    --orch-beam-mid: #d95d22;
+    --orch-beam-tip: #fb923c;
+
+    background:
+      radial-gradient(circle at 48% 38%, rgb(217 93 34 / 0.095), transparent 58%),
+      linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, #faf8f4, var(--accent) var(--cap-tint, 0%)) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.96),
+      inset 0 -24px 64px -24px rgb(217 93 34 / 0.09),
+      0 1px 2px rgb(20 20 19 / 0.04),
+      0 12px 28px -6px rgb(20 20 19 / 0.07);
+  }
+
+  :global(.dark) .agent-orch-card {
+    --orch-track: rgb(255 255 255 / 0.14);
+    --orch-beam-start: #ea580c;
+    --orch-beam-mid: #f97316;
+    --orch-beam-tip: #fff7ed;
+
+    background:
+      radial-gradient(circle at 48% 38%, rgb(249 115 22 / 0.17), transparent 58%),
+      linear-gradient(180deg, #17171b 0%, color-mix(in srgb, #111114, var(--accent) var(--cap-tint, 0%)) 100%);
+    border-color: rgb(255 255 255 / 0.11);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.11),
+      inset 0 -24px 80px -20px rgb(255 255 255 / 0.12),
+      0 14px 36px -10px rgb(0 0 0 / 0.65);
+  }
+
+  /* ---------- 珍珠光泽圆形节点 ---------- */
+  .orch-node {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 9999px;
+    background: linear-gradient(165deg, #ffffff 0%, #f3f0e8 100%);
+    border: 1px solid rgb(20 20 19 / 0.11);
+    box-shadow:
+      inset 0 1.5px 0 #ffffff,
+      0 6px 16px -4px rgb(20 20 19 / 0.12),
+      0 1px 3px rgb(20 20 19 / 0.07);
+    cursor: default;
+    transition:
+      transform 220ms var(--ease-spring),
+      border-color 220ms var(--ease-out),
+      box-shadow 220ms var(--ease-out);
+  }
+
+  :global(.dark) .orch-node {
+    background: linear-gradient(160deg, #f8f6f2 0%, #dcd9d0 100%);
+    border: 1px solid rgb(255 255 255 / 0.58);
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / 0.92),
+      0 10px 24px -6px rgb(0 0 0 / 0.72),
+      0 2px 6px rgb(0 0 0 / 0.35);
+  }
+
+  .orch-node:hover,
+  .orch-node:focus-visible {
+    z-index: 30;
+    transform: translateY(-1px) scale(1.06);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow:
+      inset 0 1.5px 0 #ffffff,
+      0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent),
+      0 10px 22px -6px rgb(20 20 19 / 0.22);
+  }
+
+  .orch-node:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* 中央 Orca Hub 琥珀光环与独立呼吸光晕（不干扰本体 hover 缩放） */
+  .orch-node-hub {
+    border-color: color-mix(in srgb, var(--accent) 40%, rgb(20 20 19 / 0.14));
+    box-shadow:
+      inset 0 1.5px 0 #ffffff,
+      0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
+      0 8px 24px -4px color-mix(in srgb, var(--accent) 26%, transparent),
+      0 4px 12px rgb(20 20 19 / 0.1);
+  }
+
+  .orch-node-hub::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 45%, transparent 72%);
+    pointer-events: none;
+    z-index: -1;
+    animation: orch-hub-pulse 3.4s ease-in-out infinite;
+  }
+
+  :global(.dark) .orch-node-hub {
+    border-color: color-mix(in srgb, var(--accent) 58%, rgb(255 255 255 / 0.7));
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / 0.95),
+      0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent),
+      0 0 28px -2px color-mix(in srgb, var(--accent) 42%, transparent),
+      0 12px 28px -6px rgb(0 0 0 / 0.78);
+  }
+
+  /* 悬停/聚焦微标签 */
+  .orch-tip {
+    pointer-events: none;
+    position: absolute;
+    z-index: 40;
+    white-space: nowrap;
+    border-radius: 0.4375rem;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(8px);
+    padding: 0.16rem 0.38rem;
+    font-family: var(--font-mono);
+    font-size: 0.65625rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--foreground);
+    box-shadow: 0 4px 12px -2px rgb(0 0 0 / 0.16);
+    opacity: 0;
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-spring);
+  }
+
+  .orch-tip-top {
+    bottom: calc(100% + 0.4rem);
+    left: 50%;
+    transform: translate(-50%, 4px);
+  }
+
+  .orch-tip-user {
+    bottom: calc(100% + 0.4rem);
+    left: 0;
+    transform: translateY(4px);
+  }
+
+  .orch-tip-left {
+    right: calc(100% + 0.45rem);
+    top: 50%;
+    transform: translate(4px, -50%);
+  }
+
+  .orch-node:hover .orch-tip-top,
+  .orch-node:focus-visible .orch-tip-top {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .orch-node:hover .orch-tip-user,
+  .orch-node:focus-visible .orch-tip-user {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .orch-node:hover .orch-tip-left,
+  .orch-node:focus-visible .orch-tip-left {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  /* ---------- SVG 轨道与流动光束 ---------- */
+  .orch-track {
+    stroke: var(--orch-track);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    transition:
+      opacity 200ms var(--ease-out),
+      stroke 200ms var(--ease-out),
+      stroke-width 200ms var(--ease-out);
+  }
+
+  .orch-stage[data-active-node^='agent-'] .orch-track {
+    opacity: 0.28;
+  }
+
+  .orch-stage[data-active-node='agent-0'] .orch-track[data-track='main'],
+  .orch-stage[data-active-node='agent-0'] .orch-track[data-track='branch-0'],
+  .orch-stage[data-active-node='agent-1'] .orch-track[data-track='main'],
+  .orch-stage[data-active-node='agent-1'] .orch-track[data-track='branch-1'],
+  .orch-stage[data-active-node='agent-2'] .orch-track[data-track='main'],
+  .orch-stage[data-active-node='agent-2'] .orch-track[data-track='branch-2'],
+  .orch-stage[data-active-node='agent-3'] .orch-track[data-track='main'],
+  .orch-stage[data-active-node='agent-3'] .orch-track[data-track='branch-3'] {
+    opacity: 1;
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .orch-stage[data-active-node='user'] .orch-track,
+  .orch-stage[data-active-node='orca'] .orch-track {
+    opacity: 1;
+    stroke: color-mix(in srgb, var(--accent) 68%, var(--orch-track));
+    stroke-width: 1.85;
+  }
+
+  .orch-beam {
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-dasharray: 28 200;
+    stroke-dashoffset: 28;
+    opacity: 0;
+    animation: orch-beam-travel 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .orch-beam-glow {
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-dasharray: 28 200;
+    stroke-dashoffset: 28;
+    opacity: 0;
+    animation: orch-beam-glow-travel 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  /* ---------- 拓扑画布悬停微聚焦 ---------- */
+  .orch-stage {
+    transform-origin: center 45%;
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .agent-orch-card:hover .orch-stage {
+      transform: scale(1.015);
+    }
+  }
+
+  /* ---------- 动画关键帧 ---------- */
+  @keyframes orch-beam-travel {
+    0% {
+      stroke-dashoffset: 28;
+      opacity: 0;
+    }
+    6% {
+      opacity: 1;
+    }
+    36% {
+      opacity: 1;
+    }
+    44%,
+    100% {
+      stroke-dashoffset: -102;
+      opacity: 0;
+    }
+  }
+
+  @keyframes orch-beam-glow-travel {
+    0% {
+      stroke-dashoffset: 28;
+      opacity: 0;
+    }
+    6% {
+      opacity: 0.16;
+    }
+    36% {
+      opacity: 0.16;
+    }
+    44%,
+    100% {
+      stroke-dashoffset: -102;
+      opacity: 0;
+    }
+  }
+
+  :global(.dark) .orch-beam-glow {
+    animation-name: orch-beam-glow-dark-travel;
+  }
+
+  @keyframes orch-beam-glow-dark-travel {
+    0% {
+      stroke-dashoffset: 28;
+      opacity: 0;
+    }
+    6% {
+      opacity: 0.42;
+    }
+    36% {
+      opacity: 0.42;
+    }
+    44%,
+    100% {
+      stroke-dashoffset: -102;
+      opacity: 0;
+    }
+  }
+
+  @keyframes orch-hub-pulse {
+    0%,
+    100% {
+      transform: scale(0.96);
+      opacity: 0.45;
+    }
+    28% {
+      transform: scale(1.08);
+      opacity: 0.95;
+    }
+    56% {
+      transform: scale(0.96);
+      opacity: 0.45;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orch-beam,
+    .orch-beam-glow {
+      display: none;
+      animation: none;
+    }
+    .orch-node-hub::before {
+      animation: none;
+      opacity: 0.55;
+    }
+    .orch-track {
+      stroke: color-mix(in srgb, var(--accent) 34%, var(--orch-track));
+    }
+  }
+</style>
+
+<script>
+  const win = window as unknown as {
+    __orchCleanups?: Array<() => void>;
+    __orchBound?: boolean;
+  };
+
+  const cleanupOrch = () => {
+    win.__orchCleanups?.forEach((fn) => fn());
+    win.__orchCleanups = [];
+  };
+
+  const initOrch = () => {
+    cleanupOrch();
+    const stages = document.querySelectorAll<HTMLElement>('[data-orch-stage]');
+    if (stages.length === 0) return;
+
+    stages.forEach((stage) => {
+      const svg = stage.querySelector<SVGSVGElement>('[data-orch-svg]');
+      const userEl = stage.querySelector<HTMLElement>('[data-node="user"]');
+      const orcaEl = stage.querySelector<HTMLElement>('[data-node="orca"]');
+      const agentEls = [0, 1, 2, 3]
+        .map((i) => stage.querySelector<HTMLElement>(`[data-node="agent-${i}"]`))
+        .filter((el): el is HTMLElement => el !== null);
+
+      if (!svg || !userEl || !orcaEl || agentEls.length !== 4) return;
+
+      const gradMain = svg.querySelector<SVGLinearGradientElement>('[data-grad="main"]');
+      const gradBranch = svg.querySelector<SVGLinearGradientElement>('[data-grad="branch"]');
+
+      const setPathD = (key: string, d: string) => {
+        svg.querySelectorAll<SVGPathElement>(`[data-track="${key}"], [data-glow="${key}"], [data-beam="${key}"]`).forEach((p) => {
+          p.setAttribute('d', d);
+        });
+      };
+
+      const syncPaths = () => {
+        const sRect = stage.getBoundingClientRect();
+        if (sRect.width === 0 || sRect.height === 0) return;
+
+        const w = sRect.width;
+        const h = sRect.height;
+        svg.setAttribute('viewBox', `0 0 ${w.toFixed(1)} ${h.toFixed(1)}`);
+
+        const centerOf = (el: HTMLElement) => {
+          const r = el.getBoundingClientRect();
+          return {
+            x: r.left - sRect.left + r.width / 2,
+            y: r.top - sRect.top + r.height / 2,
+          };
+        };
+
+        const u = centerOf(userEl);
+        const o = centerOf(orcaEl);
+        const agents = agentEls.map(centerOf);
+
+        if (gradMain) {
+          gradMain.setAttribute('x1', u.x.toFixed(1));
+          gradMain.setAttribute('y1', u.y.toFixed(1));
+          gradMain.setAttribute('x2', o.x.toFixed(1));
+          gradMain.setAttribute('y2', o.y.toFixed(1));
+        }
+        if (gradBranch) {
+          const maxAx = Math.max(...agents.map((a) => a.x));
+          gradBranch.setAttribute('x1', o.x.toFixed(1));
+          gradBranch.setAttribute('y1', o.y.toFixed(1));
+          gradBranch.setAttribute('x2', maxAx.toFixed(1));
+          gradBranch.setAttribute('y2', o.y.toFixed(1));
+        }
+
+        setPathD('main', `M ${u.x.toFixed(1)},${u.y.toFixed(1)} L ${o.x.toFixed(1)},${o.y.toFixed(1)}`);
+
+        agents.forEach((a, i) => {
+          const cx = (o.x + a.x) / 2;
+          setPathD(
+            `branch-${i}`,
+            `M ${o.x.toFixed(1)},${o.y.toFixed(1)} Q ${cx.toFixed(1)},${a.y.toFixed(1)} ${a.x.toFixed(1)},${a.y.toFixed(1)}`,
+          );
+        });
+      };
+
+      const ac = new AbortController();
+      stage.querySelectorAll<HTMLElement>('[data-node]').forEach((node) => {
+        const key = node.dataset.node;
+        if (!key) return;
+        const activate = () => {
+          stage.dataset.activeNode = key;
+        };
+        const deactivate = () => {
+          if (stage.dataset.activeNode === key) {
+            delete stage.dataset.activeNode;
+          }
+        };
+        node.addEventListener('pointerenter', activate, { signal: ac.signal });
+        node.addEventListener('focus', activate, { signal: ac.signal });
+        node.addEventListener('pointerleave', deactivate, { signal: ac.signal });
+        node.addEventListener('blur', deactivate, { signal: ac.signal });
+      });
+
+      syncPaths();
+      const rafId = requestAnimationFrame(syncPaths);
+      const ro = new ResizeObserver(syncPaths);
+      ro.observe(stage);
+
+      win.__orchCleanups?.push(() => {
+        ac.abort();
+        cancelAnimationFrame(rafId);
+        ro.disconnect();
+      });
+    });
+  };
+
+  if (!win.__orchBound) {
+    win.__orchBound = true;
+    document.addEventListener('astro:page-load', initOrch);
+    document.addEventListener('astro:before-swap', cleanupOrch);
+  }
+  initOrch();
+</script>

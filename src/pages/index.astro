@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Bento from '../components/Bento.astro';
+import Career from '../components/Career.astro';
+import TechStack from '../components/TechStack.astro';
+import Works from '../components/Works.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import PostCard from '../components/PostCard.astro';
+import Contact from '../components/Contact.astro';
+import { getPosts, getWorks } from '../lib/content';
+
+const works = await getWorks();
+const posts = (await getPosts()).slice(0, 3);
+---
+
+<Base>
+  <Hero />
+  <Career />
+  <capability-explorer class="block" data-nav-region="stack">
+    <Bento />
+    <TechStack />
+  </capability-explorer>
+  <Works works={works} />
+
+  {/* 还没有文章时，首页不显示这一块 */}
+  {
+    posts.length > 0 && (
+      <section id="writings" class="container-page py-12 sm:py-16">
+        <SectionHeading
+          spec="05 / Writings"
+          title="文章与工程复盘"
+          description="关于系统架构、多 Agent 研发工作流与独立产品交付的实践记录"
+          href="/blog"
+          linkLabel="全部文章"
+        />
+        <div
+          class:list={[
+            'grid gap-4',
+            posts.length === 1 ? 'grid-cols-1' : posts.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3',
+          ]}
+        >
+          {posts.map((post) => (
+            <PostCard post={post} featured={posts.length === 1} reveal />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <Contact />
+</Base>

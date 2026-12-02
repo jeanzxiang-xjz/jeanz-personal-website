@@ -1,0 +1,485 @@
+---
+import SectionHeading from './SectionHeading.astro';
+import CareerClawd from './CareerClawd.astro';
+import OrgLogo from './OrgLogo.astro';
+import Icon from './Icon.astro';
+import { experience } from '../data/site';
+
+interface SummaryPart {
+  text: string;
+  hl: boolean;
+}
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const splitHighlights = (text: string, highlights: readonly string[]): SummaryPart[] => {
+  const phrases = [...highlights]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp);
+
+  if (phrases.length === 0) return [{ text, hl: false }];
+
+  const pattern = new RegExp(`(${phrases.join('|')})`, 'g');
+  return text
+    .split(pattern)
+    .map((part, index) => ({ text: part, hl: index % 2 === 1 }))
+    .filter((part) => part.text.length > 0);
+};
+const splitPeriod = (period: string) => {
+  const parts = period.split(/\s*[–—-]\s*/).filter(Boolean);
+  if (parts.length === 2) {
+    return { start: parts[0], end: parts[1] };
+  }
+  return { start: period, end: '' };
+};
+---
+
+<section id="career" class="container-page py-12 sm:py-16">
+  <SectionHeading
+    spec="01 / Experience"
+    title="工程履历"
+    description="从大型商业化分布式系统，到单人全栈 AI 产品"
+    href="/about"
+    linkLabel="完整简历"
+    alignLinkWithTitle
+  />
+
+  <div>
+    <CareerClawd />
+    <div class="career-list border-y divide-y">
+      {
+        experience.map((job, index) => {
+          const summaryParts = splitHighlights(job.summary, job.summaryHighlights);
+          const periodParts = splitPeriod(job.period);
+          return (
+            <details
+              id={`career-${job.logo}`}
+              class="career-entry"
+              data-brand={job.logo}
+              open={index === 0 ? true : undefined}
+              data-reveal
+            >
+              <summary class="career-toggle">
+                <span class="career-logo" aria-hidden="true">
+                  <OrgLogo name={job.logo} class="size-5 sm:size-6" />
+                </span>
+                <span class="career-head">
+                  <span class="career-org">{job.org}</span>
+                  <span class="career-chevron" aria-hidden="true">
+                    <Icon name="chevron-down" class="size-3.5" />
+                  </span>
+                  {job.current && (
+                    <span class="career-status">
+                      <span class="career-status-dot" aria-hidden="true" />
+                      现在
+                    </span>
+                  )}
+                </span>
+                <span class="career-meta">
+                  <span class="career-role">{job.role}</span>
+                  {job.domain && <span class="career-domain"> · {job.domain}</span>}
+                </span>
+                <span class="career-period" aria-label={job.period}>
+                  <span class="career-period-start">{periodParts.start}</span>
+                  {periodParts.end && (
+                    <>
+                      <span class="career-period-sep" aria-hidden="true">–</span>
+                      <span class:list={['career-period-end', { 'is-cjk': /[\u4e00-\u9fff]/.test(periodParts.end) }]}>
+                        {periodParts.end}
+                      </span>
+                    </>
+                  )}
+                </span>
+              </summary>
+              <div class="career-detail">
+                <p class="career-summary">
+                  {summaryParts.map((part) =>
+                    part.hl ? <strong class="career-hl">{part.text}</strong> : part.text,
+                  )}
+                </p>
+              </div>
+            </details>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  /* 履历列表紧贴顶部细线展开，收紧标题区下边距，避免标题到首条经历之间留白过大 */
+  #career :global(.inline-link) {
+    margin-bottom: 1rem;
+  }
+  @media (max-width: 47.999rem) {
+    #career :global(.inline-link) {
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  .career-list {
+    --row-px: 0.5rem;
+    --logo-size: 2.5rem;
+    --column-gap: 0.875rem;
+  }
+
+  .career-entry {
+    scroll-margin-top: 5.5rem;
+  }
+
+  .career-entry[data-brand='indie'] {
+    --brand-ink: color-mix(in srgb, var(--accent) 82%, var(--foreground));
+    --brand-bg: color-mix(in srgb, var(--accent) 9%, var(--card));
+    --brand-border: color-mix(in srgb, var(--accent) 24%, var(--border));
+    --brand-bar: linear-gradient(to bottom, var(--grad-from), var(--grad-to));
+    --brand-hl-line: color-mix(in srgb, var(--accent) 42%, var(--border));
+  }
+  :global(.dark) .career-entry[data-brand='indie'] {
+    --brand-ink: var(--accent);
+    --brand-bg: color-mix(in srgb, var(--accent) 14%, var(--card));
+    --brand-border: color-mix(in srgb, var(--accent) 30%, var(--border));
+    --brand-hl-line: color-mix(in srgb, var(--accent) 48%, transparent);
+  }
+
+  .career-entry[data-brand='alipay'] {
+    --brand-ink: #1565d8;
+    --brand-bg: rgb(22 119 255 / 0.08);
+    --brand-border: rgb(22 119 255 / 0.22);
+    --brand-bar: rgb(22 119 255 / 0.52);
+    --brand-hl-line: rgb(22 119 255 / 0.36);
+  }
+  :global(.dark) .career-entry[data-brand='alipay'] {
+    --brand-ink: #52a2ff;
+    --brand-bg: rgb(22 119 255 / 0.14);
+    --brand-border: rgb(64 150 255 / 0.28);
+    --brand-bar: rgb(64 150 255 / 0.62);
+    --brand-hl-line: rgb(82 162 255 / 0.42);
+  }
+
+  .career-entry[data-brand='sgcc'] {
+    --brand-ink: #006f68;
+    --brand-bg: rgb(0 111 104 / 0.08);
+    --brand-border: rgb(0 111 104 / 0.22);
+    --brand-bar: rgb(0 111 104 / 0.52);
+    --brand-hl-line: rgb(0 111 104 / 0.36);
+  }
+  :global(.dark) .career-entry[data-brand='sgcc'] {
+    --brand-ink: #2dd4bf;
+    --brand-bg: rgb(20 184 166 / 0.13);
+    --brand-border: rgb(45 212 191 / 0.26);
+    --brand-bar: rgb(45 212 191 / 0.58);
+    --brand-hl-line: rgb(45 212 191 / 0.42);
+  }
+
+  .career-toggle {
+    display: grid;
+    grid-template-columns: var(--logo-size) minmax(0, 1fr);
+    grid-template-areas:
+      'logo head'
+      'logo period'
+      'meta meta';
+    column-gap: var(--column-gap);
+    row-gap: 0.2rem;
+    align-items: center;
+    padding: 1.05rem var(--row-px);
+    margin-block: 0.25rem;
+    border-radius: 0.75rem;
+    list-style: none;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out);
+  }
+  .career-toggle::-webkit-details-marker {
+    display: none;
+  }
+  .career-toggle:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .career-toggle:hover {
+      background: color-mix(in srgb, var(--muted) 62%, transparent);
+    }
+  }
+  .career-toggle:active {
+    background: var(--muted);
+  }
+
+  .career-logo {
+    grid-area: logo;
+    display: grid;
+    place-items: center;
+    width: var(--logo-size);
+    height: var(--logo-size);
+    border-radius: 9999px;
+    border: 1px solid var(--brand-border);
+    background: var(--brand-bg);
+    box-shadow: 0 1px 2px rgb(20 20 19 / 0.05);
+    transition: transform 200ms var(--ease-spring);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .career-toggle:hover .career-logo {
+      transform: scale(1.05);
+    }
+  }
+
+  .career-head {
+    grid-area: head;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .career-org {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--foreground);
+  }
+
+  .career-chevron {
+    display: inline-grid;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--muted-foreground);
+    transition: transform 180ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  .career-entry[open] .career-chevron {
+    color: var(--brand-ink);
+    transform: rotate(180deg);
+  }
+
+  .career-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--positive) 26%, transparent);
+    background: color-mix(in srgb, var(--positive) 12%, transparent);
+    color: color-mix(in srgb, var(--positive) 55%, var(--foreground));
+    font-size: 0.75rem;
+    font-weight: 550;
+    line-height: 1.35;
+  }
+  :global(.dark) .career-status {
+    color: var(--positive);
+    border-color: color-mix(in srgb, var(--positive) 30%, transparent);
+    background: color-mix(in srgb, var(--positive) 14%, transparent);
+  }
+  .career-status-dot {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: var(--positive);
+  }
+
+  .career-meta {
+    grid-area: meta;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .career-role {
+    font-weight: 550;
+    color: var(--brand-ink);
+  }
+
+  .career-domain {
+    color: var(--secondary-foreground);
+  }
+
+  .career-period {
+    grid-area: period;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    font: 0.8125rem/1.5 var(--font-mono);
+    letter-spacing: 0.015em;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary-foreground);
+    white-space: nowrap;
+  }
+  .career-period-sep {
+    color: var(--muted-foreground);
+    opacity: 0.75;
+  }
+  .career-period-end.is-cjk {
+    font-family: var(--font-sans);
+    letter-spacing: 0.02em;
+  }
+
+  .career-detail {
+    padding: 0.125rem var(--row-px) 1.25rem;
+  }
+
+  .career-summary {
+    position: relative;
+    padding-left: 0.9375rem;
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--secondary-foreground);
+  }
+  .career-summary::before {
+    content: '';
+    position: absolute;
+    inset: 0.25rem auto 0.25rem 0;
+    width: 2px;
+    border-radius: 9999px;
+    background: var(--brand-bar);
+  }
+
+  .career-hl {
+    font-weight: 550;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--brand-hl-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  @media (min-width: 40rem) {
+    .career-list {
+      --row-px: 0.5rem;
+      --logo-size: 3rem;
+      --column-gap: 1rem;
+    }
+    .career-toggle {
+      grid-template-columns: var(--logo-size) minmax(0, 1fr) auto;
+      grid-template-areas:
+        'logo head period'
+        'logo meta period';
+      row-gap: 0.25rem;
+      padding-block: 1.125rem;
+    }
+    .career-meta {
+      margin-top: 0;
+    }
+    .career-period {
+      display: inline-grid;
+      grid-template-columns: max-content auto 7.3ch;
+      align-items: baseline;
+      column-gap: 0.5rem;
+      padding-inline-start: 1.5rem;
+      font-size: 0.875rem;
+      justify-self: end;
+    }
+    .career-period-end {
+      text-align: start;
+    }
+    .career-detail {
+      padding: 0.125rem var(--row-px) 1.375rem calc(var(--row-px) + var(--logo-size) + var(--column-gap));
+    }
+  }
+
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .career-entry::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 200ms var(--ease-out), content-visibility 200ms allow-discrete;
+    }
+    .career-entry[open]::details-content {
+      block-size: auto;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .career-entry::details-content {
+        transition: none;
+      }
+    }
+  }
+
+  @media print {
+    .career-entry::details-content {
+      block-size: auto !important;
+      content-visibility: visible !important;
+    }
+    .career-chevron {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  let pendingCareerKey: string | null = null;
+  let printOpenedEntries: HTMLDetailsElement[] = [];
+
+  const openCareerByKey = (key: string | null | undefined): HTMLDetailsElement | null => {
+    if (!key) return null;
+    const target = document.getElementById(`career-${key}`);
+    if (!(target instanceof HTMLDetailsElement) || !target.classList.contains('career-entry')) {
+      return null;
+    }
+    target.open = true;
+    return target;
+  };
+
+  const syncCareerState = () => {
+    if (pendingCareerKey && openCareerByKey(pendingCareerKey)) {
+      pendingCareerKey = null;
+    }
+    if (location.hash.startsWith('#career-')) {
+      openCareerByKey(location.hash.slice('#career-'.length));
+    }
+  };
+
+  syncCareerState();
+  document.addEventListener('astro:after-swap', syncCareerState);
+  document.addEventListener('astro:page-load', syncCareerState);
+  window.addEventListener('hashchange', syncCareerState);
+
+  window.addEventListener('beforeprint', () => {
+    printOpenedEntries = [];
+    document.querySelectorAll<HTMLDetailsElement>('.career-entry:not([open])').forEach((entry) => {
+      entry.open = true;
+      printOpenedEntries.push(entry);
+    });
+  });
+
+  window.addEventListener('afterprint', () => {
+    printOpenedEntries.forEach((entry) => {
+      entry.open = false;
+    });
+    printOpenedEntries = [];
+  });
+
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>(
+      'a[data-career-open], a[href*="#career-"]',
+    );
+    if (!link) return;
+
+    let url: URL;
+    try {
+      url = new URL(link.href, location.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== location.origin) return;
+
+    const key =
+      link.dataset.careerOpen ||
+      (url.hash.startsWith('#career-') ? url.hash.slice('#career-'.length) : '');
+    if (!key) return;
+
+    if (url.pathname !== location.pathname) {
+      pendingCareerKey = key;
+      return;
+    }
+
+    const entry = openCareerByKey(key);
+    if (!entry) return;
+
+    if (url.hash && url.hash === location.hash) {
+      event.preventDefault();
+      const scrollTarget = document.getElementById(url.hash.slice(1)) ?? entry;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scrollTarget.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    }
+  });
+</script>

@@ -1,0 +1,98 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  image: ImageMetadata;
+  alt: string;
+  line: string;
+}
+
+const { image, alt, line } = Astro.props;
+---
+
+<figure class="article-illustration">
+  <Image
+    src={image}
+    alt={alt}
+    widths={[360, 540, 720, 1080]}
+    sizes="(min-width: 52rem) 32rem, (min-width: 40rem) 62vw, calc(100vw - 4rem)"
+    format="webp"
+    quality={90}
+    loading="lazy"
+    class="article-illustration__image"
+  />
+  <figcaption>{line}</figcaption>
+</figure>
+
+<style>
+  .article-illustration {
+    --bubble-paper: #f9e9d5;
+
+    display: grid;
+    align-items: center;
+    gap: 0.75rem;
+    padding: clamp(0.875rem, 3vw, 1.5rem);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background-color: #141417;
+    background-image: radial-gradient(circle, #25242a 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+
+  .article-illustration > .article-illustration__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    image-rendering: pixelated;
+  }
+
+  .article-illustration > figcaption {
+    position: relative;
+    justify-self: end;
+    margin: 0 0.25rem 0 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.25rem;
+    background: var(--bubble-paper);
+    box-shadow: 3px 3px 0 #b87b53;
+    color: #30212b;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: start;
+    text-wrap: pretty;
+  }
+
+  .article-illustration > figcaption::before {
+    position: absolute;
+    inset-block-start: -0.45rem;
+    inset-inline-end: 1rem;
+    inline-size: 0.75rem;
+    block-size: 0.5rem;
+    background: var(--bubble-paper);
+    clip-path: polygon(0 100%, 0 60%, 33% 60%, 33% 30%, 66% 30%, 66% 0, 100% 0, 100% 100%);
+    content: '';
+  }
+
+  @media (min-width: 40rem) {
+    .article-illustration {
+      grid-template-columns: minmax(0, 1fr) 28%;
+      gap: 1.25rem;
+    }
+
+    .article-illustration > figcaption {
+      justify-self: start;
+    }
+
+    .article-illustration > figcaption::before {
+      inset-block-start: 50%;
+      inset-inline: -0.65rem auto;
+      inline-size: 0.7rem;
+      block-size: 0.75rem;
+      clip-path: polygon(0 0, 33% 0, 33% 22%, 66% 22%, 66% 45%, 100% 45%, 100% 100%, 66% 100%, 66% 77%, 33% 77%, 33% 55%, 0 55%);
+    }
+  }
+</style>

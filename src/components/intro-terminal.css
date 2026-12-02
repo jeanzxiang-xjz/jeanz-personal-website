@@ -1,0 +1,589 @@
+/* ==========================================================================
+   Claude Code Terminal — 1:1 Notra Character-Grid + Alfonso CLI Interaction
+   支持全站 Light / Dark 双主题无缝切换
+   ========================================================================== */
+
+.cc-terminal {
+  /* Light Theme — Notra Light Tokens + 全站温润纸白协调 */
+  --cc-bg: #ffffff;
+  --cc-chrome: #eceae5;
+  --cc-traffic: #d2cfc8;
+  --cc-title: rgb(20 20 19 / 0.62);
+  --cc-shadow: rgb(20 20 19 / 0.14);
+  --cc-ring: rgb(20 20 19 / 0.1);
+  --cc-fg: #1f1f1d;
+  --cc-strong: #111110;
+  --cc-accent: #d77757;
+  --cc-muted: #5c5a54;
+  --cc-rule: #9e9b93;
+  --cc-link: #4b5ee6;
+  --cc-user-bg: #f1efe9;
+  --cc-user-prompt: #73706a;
+  --cc-success: #2c7a39;
+  --cc-error: #ab2b3f;
+  --cc-mode-auto: #966c1e;
+  --cc-mode-accept: #8700ff;
+  --cc-mode-plan: #006666;
+  --cc-mode-bypass: #d1245a;
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 34.75rem;
+  overflow: clip;
+  border-radius: 0.75rem;
+  background: var(--cc-bg);
+  color: var(--cc-fg);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.38;
+  box-shadow:
+    0 0 0 1px var(--cc-ring),
+    0 1.5rem 3.5rem -1rem var(--cc-shadow);
+  transition:
+    background-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+/* Dark Theme — Notra Dark Tokens (#0f0f0f + #1c1c1c + #e06443) */
+:where(.dark, .dark *) .cc-terminal {
+  --cc-bg: #0f0f0f;
+  --cc-chrome: #1c1c1c;
+  --cc-traffic: #3a3a3a;
+  --cc-title: rgb(255 255 255 / 0.58);
+  --cc-shadow: rgb(0 0 0 / 0.55);
+  --cc-ring: rgb(255 255 255 / 0.1);
+  --cc-fg: #f2f2f0;
+  --cc-strong: #ffffff;
+  --cc-accent: #e06443;
+  --cc-muted: #a8a8a2;
+  --cc-rule: #7b7b7b;
+  --cc-link: #a4b0fc;
+  --cc-user-bg: #262626;
+  --cc-user-prompt: #8a8a84;
+  --cc-success: #4eba65;
+  --cc-error: #ff6b80;
+  --cc-mode-auto: #e5c07b;
+  --cc-mode-accept: #af87ff;
+  --cc-mode-plan: #48968c;
+  --cc-mode-bypass: #fd526f;
+}
+
+.cc-terminal button {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: start;
+}
+.cc-terminal button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* ---------- 1. 顶部 32px 窗口栏 (ClaudeCodeTerminal Header) ---------- */
+.cc-chrome {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  flex-shrink: 0;
+  padding-inline: 0.75rem;
+  background: var(--cc-chrome);
+  user-select: none;
+}
+
+.cc-traffic {
+  position: absolute;
+  inset-block: 0;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cc-traffic-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: var(--cc-traffic);
+  flex-shrink: 0;
+}
+
+.cc-chrome-title {
+  max-width: 60%;
+  min-width: 0;
+  color: var(--cc-title);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* ---------- 2. 滚动内容区与 2ch / 3ch 字符网格 ---------- */
+.cc-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--cc-muted) 40%, transparent) transparent;
+  overscroll-behavior: contain;
+}
+.cc-viewport:focus-visible {
+  outline: none;
+}
+
+.cc-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  padding: 0.9rem 0.875rem;
+}
+@media (min-width: 640px) {
+  .cc-content {
+    padding: 0.9rem 1.1rem;
+  }
+}
+
+.cc-min-w-0 {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.cc-strong {
+  color: var(--cc-strong);
+  font-weight: 600;
+}
+.cc-muted {
+  color: var(--cc-muted);
+}
+.cc-accent {
+  color: var(--cc-accent);
+}
+.cc-error {
+  color: var(--cc-error);
+}
+.cc-inline-code {
+  color: var(--cc-link);
+  font-family: var(--font-mono);
+}
+
+/* 标准 2ch 左列行 与 2ch 缩进 + 3ch 结果折角行 */
+.cc-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 2ch minmax(0, 1fr);
+}
+.cc-result-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  padding-left: 2ch;
+}
+
+/* ---------- 3. Claude Code 头部与静默启动命令清单 ---------- */
+.cc-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.cc-header-top {
+  display: flex;
+  align-items: center;
+  gap: 2ch;
+  min-width: 0;
+}
+
+.cc-mascot {
+  color: var(--cc-accent);
+  flex-shrink: 0;
+}
+
+.cc-header-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.cc-header-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-left: 2ch;
+  min-width: 0;
+}
+
+.cc-hook-row {
+  display: flex;
+  gap: 2ch;
+}
+
+.cc-starter-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  margin-top: 0.3rem;
+  padding-left: 3ch;
+}
+
+.cc-starter-row {
+  display: grid;
+  grid-template-columns: 12ch minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 1ch;
+}
+
+.cc-cmd-btn {
+  color: var(--cc-link) !important;
+  font-weight: 600;
+  width: fit-content;
+  border-radius: 3px;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.cc-cmd-btn:hover:not(:disabled) {
+  color: var(--cc-accent) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- 4. 会话 Turn、消息、工具调用与 Spinner ---------- */
+.cc-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.cc-message {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 2ch minmax(0, 1fr);
+}
+.cc-message-user {
+  background: var(--cc-user-bg);
+  color: var(--cc-strong);
+  padding-block: 0.15rem;
+}
+.cc-user-prompt {
+  color: var(--cc-user-prompt);
+  user-select: none;
+}
+
+.cc-message-assistant {
+  line-height: 1.5;
+}
+
+.cc-assistant-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+/* Assistant 回复流：严格沿用终端默认等宽字体、统一字号与 ch 字符网格，还原 Claude Code 原生输出 */
+.cc-answer-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: var(--cc-fg);
+  overflow-wrap: break-word;
+}
+.cc-ans-p {
+  margin: 0;
+  text-wrap: wrap;
+}
+.cc-ans-heading {
+  margin: 0;
+  font-weight: 600;
+  color: var(--cc-strong);
+  text-wrap: wrap;
+}
+.cc-ans-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.cc-ans-list-row {
+  display: grid;
+  min-width: 0;
+  align-items: baseline;
+}
+.cc-ans-list-marker {
+  color: inherit;
+  user-select: none;
+}
+.cc-ans-list-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cc-turn-link-row {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.cc-action-link {
+  color: var(--cc-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: fit-content;
+}
+.cc-action-link:hover {
+  color: var(--cc-strong);
+}
+
+/* Tool Call */
+.cc-tool-call {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cc-dot-success {
+  color: var(--cc-success);
+}
+.cc-dot-pending {
+  color: var(--cc-muted);
+  animation: cc-pulse 1s ease-in-out infinite;
+}
+
+.cc-tool-trigger {
+  color: var(--cc-muted) !important;
+  width: 100%;
+}
+.cc-tool-trigger:hover {
+  color: var(--cc-fg) !important;
+}
+.cc-expand-hint {
+  opacity: 0.78;
+}
+.cc-tool-trigger:hover .cc-expand-hint {
+  opacity: 1;
+  color: var(--cc-accent);
+}
+
+.cc-tool-detail {
+  margin-top: 0.25rem;
+  padding-left: 5ch;
+  color: var(--cc-muted);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Todos */
+.cc-todos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cc-todo-list {
+  display: flex;
+  flex-direction: column;
+  padding-left: 2ch;
+}
+.cc-todo-row {
+  display: grid;
+  grid-template-columns: 3ch 2ch minmax(0, 1fr);
+}
+.cc-todo-done {
+  color: var(--cc-muted);
+  text-decoration: line-through;
+}
+
+/* CLI 内置面板 (/help, /model) */
+.cc-cli-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-left: 2ch;
+}
+
+.cc-model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.cc-model-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6ch;
+  padding: 0.15rem 0.3rem;
+  border-radius: 4px;
+}
+.cc-model-item[data-selected='true'],
+.cc-model-item:hover {
+  background: var(--cc-user-bg);
+}
+
+/* ---------- 5. 底部 Prompt 输入区与内联自动补全 ---------- */
+.cc-footer {
+  flex-shrink: 0;
+  padding: 0 0.875rem 0.75rem;
+}
+@media (min-width: 640px) {
+  .cc-footer {
+    padding: 0 1.1rem 0.75rem;
+  }
+}
+
+.cc-autocomplete {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.35rem;
+  padding: 0.3rem 0;
+  border-top: 1px dashed var(--cc-rule);
+}
+.cc-ac-row {
+  display: grid;
+  grid-template-columns: 2ch 12ch minmax(0, 1fr);
+  align-items: baseline;
+  padding: 0.15rem 0.25rem;
+  border-radius: 3px;
+}
+.cc-ac-row[data-active='true'],
+.cc-ac-row:hover {
+  background: var(--cc-user-bg);
+}
+.cc-ac-arrow {
+  color: var(--cc-accent);
+  font-weight: 700;
+}
+.cc-ac-cmd {
+  color: var(--cc-link);
+  font-weight: 600;
+}
+.cc-ac-row[data-active='true'] .cc-ac-cmd {
+  color: var(--cc-accent);
+}
+.cc-ac-desc {
+  color: var(--cc-muted);
+}
+
+.cc-prompt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.cc-prompt-rule {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  align-items: center;
+  border-top: 1px solid var(--cc-rule);
+  border-bottom: 1px solid var(--cc-rule);
+  padding-block: 0.38rem;
+}
+
+.cc-prompt-glyph {
+  color: var(--cc-strong);
+  user-select: none;
+}
+
+.cc-input-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.cc-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cc-strong);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  caret-color: var(--cc-strong);
+}
+.cc-input::placeholder {
+  color: var(--cc-muted);
+}
+.cc-input:focus {
+  outline: none;
+}
+.cc-caret-hidden {
+  caret-color: transparent;
+}
+
+/* Notra 1ch 反色块状光标 */
+.cc-block-cursor {
+  pointer-events: none;
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 1ch;
+  background: #ffffff;
+  mix-blend-mode: difference;
+}
+.cc-block-cursor-blink {
+  animation: cc-blink 1.05s steps(2, start) infinite;
+}
+
+/* 底部状态栏 */
+.cc-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1ch;
+  padding-left: 2ch;
+  font-size: 0.78rem;
+}
+
+.cc-mode-bypass { color: var(--cc-mode-bypass) !important; }
+.cc-mode-auto { color: var(--cc-mode-auto) !important; }
+.cc-mode-plan { color: var(--cc-mode-plan) !important; }
+.cc-mode-accept { color: var(--cc-mode-accept) !important; }
+.cc-mode-manual { color: var(--cc-muted) !important; }
+
+.cc-help-trigger {
+  color: var(--cc-accent) !important;
+}
+.cc-help-trigger:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes cc-blink {
+  50% { opacity: 0; }
+}
+@keyframes cc-pulse {
+  50% { opacity: 0.35; }
+}
+
+/* 移动端适配（iOS 输入防自动放大） */
+@media (max-width: 639px) {
+  .cc-terminal {
+    height: 33rem;
+  }
+  .cc-starter-row {
+    grid-template-columns: 11ch minmax(0, 1fr);
+  }
+  .cc-status-hint {
+    display: none;
+  }
+  .cc-input {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-terminal * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,100 @@
+---
+import { governancePractices } from '../data/governance';
+
+type Practice = (typeof governancePractices)[number];
+const { practice } = Astro.props as { practice: Practice };
+const { layout, labels } = practice.diagram;
+const split = layout === 'split' || layout === 'fallback';
+const nodes = split ? [[37, 63], [133, 63], [230, 35], [230, 92]]
+  : [[37, 52], [133, 52], [230, 52]];
+const paths = split ? ['M70 63H98', 'M166 63H175Q183 63 183 55V43Q183 35 191 35H195', 'M166 63H175Q183 63 183 71V84Q183 92 191 92H195']
+  : ['M70 52H98', 'M166 52H195'];
+const id = 'gov-wire-' + practice.key;
+const isTrace = layout === 'trace';
+
+const traceLanes = [
+  {
+    dyed: false,
+    tag: labels[1],
+    tagY: 18,
+    y: 29,
+    nodes: [labels[3], labels[4]],
+    wires: ['M49 46H54Q60 46 60 40V35Q60 29 66 29H101', 'M161 29H201'],
+  },
+  {
+    dyed: true,
+    tag: labels[2],
+    tagY: 86,
+    y: 75,
+    nodes: [labels[5], labels[6]],
+    wires: ['M49 58H54Q60 58 60 64V69Q60 75 66 75H101', 'M161 75H201'],
+  },
+] as const;
+---
+
+<svg class="practice-diagram" viewBox="0 0 268 126" aria-hidden="true">
+  <defs>
+    <pattern id={id + '-grid'} width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.65" fill="var(--wire)" opacity=".36" /></pattern>
+    <marker id={id} viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m1 1 5 3-5 3" fill="none" stroke="var(--wire)" stroke-linecap="round" /></marker>
+    {isTrace && (
+      <marker id={`${id}-dyed`} viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="m1 1 5 3-5 3" fill="none" stroke="var(--practice-ink)" stroke-linecap="round" />
+      </marker>
+    )}
+  </defs>
+  <rect width="268" height="126" rx="6" fill={`url(#${id}-grid)`} />
+  {isTrace ? (
+    <>
+      <g class="node">
+        <rect x="6" y="39" width="42" height="26" rx="5" />
+        <text x="27" y="52">{labels[0]}</text>
+      </g>
+      {traceLanes.map(lane => (
+        <g class:list={{ dyed: lane.dyed }}>
+          {lane.wires.map(d => (
+            <path class:list={['wire', { dyed: lane.dyed }]} d={d} marker-end={`url(#${lane.dyed ? `${id}-dyed` : id})`} />
+          ))}
+          <circle class:list={['dye-dot', { dyed: lane.dyed }]} cx="69" cy={lane.tagY} r="2.2" />
+          <text class:list={['dye-tag', { dyed: lane.dyed }]} x="85" y={lane.tagY}>{lane.tag}</text>
+          {[132, 232].map((x, i) => (
+            <g class:list={['node', { active: lane.dyed }]}>
+              <rect x={x - 28} y={lane.y - 13} width="56" height="26" rx="5" />
+              <text x={x} y={lane.y}>{lane.nodes[i]}</text>
+            </g>
+          ))}
+        </g>
+      ))}
+      <text class="note" x="134" y="110">{labels[7]}</text>
+    </>
+  ) : (
+    <>
+      {paths.map((path, i) => <path class="wire" d={path} marker-end={`url(#${id})`} stroke-dasharray={layout === 'fallback' && i === 1 ? '3 3' : undefined} />)}
+      {nodes.map(([x, y], i) => (
+        <g class:list={['node', { active: i === 1 }]}>
+          <rect x={x-32} y={y-13} width="64" height="26" rx="5" />
+          <text x={x} y={y}>{labels[i]}</text>
+        </g>
+      ))}
+      {layout === 'retry' && <>
+        <path class="wire auxiliary" d="M230 68v22q0 6-6 6h-85q-6 0-6-6V68" marker-end={`url(#${id})`} />
+        <text class="note" x="182" y="84">{labels[3]}</text>
+      </>}
+    </>
+  )}
+</svg>
+
+<style>
+  .practice-diagram { --wire: color-mix(in srgb, var(--foreground) 42%, var(--card)); width: 100%; max-width: 18rem; height: auto; justify-self: center; }
+  .wire { fill: none; stroke: var(--wire); stroke-width: 1.3; }
+  .wire.dyed { stroke: var(--practice-ink); stroke-width: 1.4; }
+  .auxiliary { stroke-dasharray: 3 3; }
+  .node rect { fill: var(--card); stroke: var(--wire); stroke-opacity: .65; }
+  .node.active rect { fill: color-mix(in srgb, var(--accent) 12%, var(--card)); stroke: var(--practice-ink); stroke-opacity: .88; }
+  .dye-dot { fill: none; stroke: var(--wire); stroke-width: 1.2; }
+  .dye-dot.dyed { fill: var(--practice-ink); stroke: none; }
+  text { fill: var(--foreground); font: 11.5px var(--font-sans); text-anchor: middle; dominant-baseline: central; }
+  .dye-tag { fill: var(--secondary-foreground); font-size: 10px; }
+  .dye-tag.dyed { fill: var(--practice-ink); font-weight: 600; }
+  .node.active text { fill: var(--practice-ink); font-weight: 600; }
+  .note { fill: var(--secondary-foreground); font-size: 10.5px; }
+</style>

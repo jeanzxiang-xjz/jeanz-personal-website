@@ -1,0 +1,45 @@
+---
+import Icon from './Icon.astro';
+import type { Work } from '../lib/content';
+
+interface Props {
+  work: Work;
+  /** 是否显示「查看详情」主按钮（详情页自身不需要） */
+  detail?: boolean;
+}
+const { work, detail = true } = Astro.props;
+const { repo, demo, stars } = work.data;
+---
+
+<div class="flex flex-wrap items-center gap-2.5">
+  {
+    detail && (
+      <a class="btn btn-primary" href={`/projects/${work.id}`}>
+        <span>查看详情</span>
+        <Icon name="arrow-right" class="size-4" />
+      </a>
+    )
+  }
+  {
+    demo && (
+      <a class="btn btn-outline" href={demo} target="_blank" rel="noopener noreferrer">
+        <Icon name="globe" class="size-4 text-muted-foreground" />
+        <span>在线体验</span>
+      </a>
+    )
+  }
+  {
+    repo && (
+      <a class="btn btn-outline" href={repo} target="_blank" rel="noopener noreferrer">
+        <Icon name="github" class="size-4 text-muted-foreground" />
+        <span>源码</span>
+        {stars && (
+          <span class="ml-0.5 inline-flex items-center gap-1 border-l pl-2 font-mono text-xs text-secondary-foreground">
+            <span class="text-accent">★</span>
+            <span class="tabular-nums">{stars}</span>
+          </span>
+        )}
+      </a>
+    )
+  }
+</div>

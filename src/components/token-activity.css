@@ -1,0 +1,675 @@
+/* ==========================================================================
+   Token Activity Heatmap — 双主题琥珀橙算力热力图（Mebius 级高帧率丝滑动效版）
+   深度对齐 DESIGN.md 纸白/曜石黑与琥珀橙 (#d95d22 / #f97316) 视觉系统
+   ========================================================================== */
+
+.ta-wrap {
+  /* Light Theme — 纯不透明暖石底色 + 清透琥珀色阶（杜绝半透明白色插值闪白） */
+  --ta-heat-0: #ebe8e1;
+  --ta-heat-1: #fde0c4;
+  --ta-heat-2: #f9b274;
+  --ta-heat-3: #e8772e;
+  --ta-heat-4: #c2410c;
+  --ta-heat-4-glow: 0 0 0 1px rgb(194 65 12 / 0.24);
+
+  --ta-seg-1: #d95d22;
+  --ta-seg-2: #f59e0b;
+  --ta-seg-3: #fb923c;
+  --ta-seg-4: #b45309;
+  --ta-seg-other: #dedad1;
+
+  /* 客户端筛选双滑块变量（轻量无外框，贴合原本通透的琥珀微边选中态） */
+  --ta-hover-pill: var(--muted);
+  --ta-active-pill: var(--accent-soft);
+  --ta-active-pill-border: color-mix(in srgb, var(--accent) 45%, var(--border));
+
+  /* 毛玻璃浮层变量（Light Glassmorphism — 斜向冰晶高光折射） */
+  --ta-tip-bg: linear-gradient(155deg, rgb(255 255 255 / 0.9) 0%, rgb(250 248 244 / 0.85) 100%);
+  --ta-tip-border: rgb(20 20 19 / 0.1);
+  --ta-tip-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.96),
+    0 18px 40px -8px rgb(20 20 19 / 0.16),
+    0 2px 8px rgb(20 20 19 / 0.06);
+
+  --ta-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
+  scroll-margin-top: 5rem;
+}
+
+:where(.dark, .dark *) .ta-wrap {
+  /* Dark Theme — 纯不透明曜石底色 + 炽亮琥珀色阶（杜绝 rgba 白光中间帧） */
+  --ta-heat-0: #19191e;
+  --ta-heat-1: #432010;
+  --ta-heat-2: #7d3414;
+  --ta-heat-3: #d95d22;
+  --ta-heat-4: #fb923c;
+  --ta-heat-4-glow: 0 0 8px rgb(251 146 60 / 0.42);
+
+  --ta-seg-1: #f97316;
+  --ta-seg-2: #fbbf24;
+  --ta-seg-3: #fb923c;
+  --ta-seg-4: #ea580c;
+  --ta-seg-other: #27272e;
+
+  /* 客户端筛选双滑块变量（轻量无外框） */
+  --ta-hover-pill: var(--muted);
+  --ta-active-pill: var(--accent-soft);
+  --ta-active-pill-border: color-mix(in srgb, var(--accent) 45%, var(--border));
+
+  /* 毛玻璃浮层变量（Dark Glassmorphism — 曜石暖光折射毛玻璃） */
+  --ta-tip-bg: linear-gradient(155deg, rgb(34 34 42 / 0.86) 0%, rgb(18 18 23 / 0.89) 100%);
+  --ta-tip-border: rgb(255 255 255 / 0.14);
+  --ta-tip-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.15),
+    inset 0 0 24px rgb(249 115 22 / 0.04),
+    0 20px 46px -8px rgb(0 0 0 / 0.78),
+    0 0 0 1px rgb(249 115 22 / 0.16);
+}
+
+/* ---------- 1. 顶部栏与丝滑双层滑动胶囊 ---------- */
+.ta-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.ta-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ta-title {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+  line-height: 1.2;
+}
+
+.ta-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.125rem 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 75%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+  transition:
+    color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out);
+}
+
+.ta-source-link:hover {
+  color: var(--foreground);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: var(--card);
+}
+
+.ta-live-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 65%, transparent);
+  flex-shrink: 0;
+}
+
+.ta-live-dot[data-live='true'] {
+  background: var(--positive);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--positive) 65%, transparent);
+}
+
+/* 客户端筛选条（无外框，桌面端右顶格对齐，悬停与选中保持平滑滑动） */
+.ta-filters {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.1875rem;
+  isolation: isolate;
+}
+
+.ta-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.ta-filter-hover,
+.ta-filter-active {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 0.4375rem;
+  pointer-events: none;
+  will-change: transform, width, opacity;
+}
+
+.ta-filter-hover {
+  z-index: 0;
+  opacity: 0;
+  background: var(--ta-hover-pill);
+}
+
+.ta-filter-active {
+  z-index: 1;
+  opacity: 0;
+  background: var(--ta-active-pill);
+  border: 1px solid var(--ta-active-pill-border);
+}
+
+.ta-filter-btn {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 1.5rem;
+  padding: 0 0.4375rem;
+  border-radius: 0.4375rem;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  user-select: none;
+  transition: color 200ms var(--ta-ease-expo);
+}
+
+.ta-filter-btn:hover {
+  color: var(--foreground);
+}
+
+.ta-filter-btn[aria-pressed='true'] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.ta-filter-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* 无脚本或未完成首次测量前的静态样式兜底 */
+.ta-filters:not([data-ready='true']) .ta-filter-btn[aria-pressed='true'] {
+  background: var(--ta-active-pill);
+  border-color: var(--ta-active-pill-border);
+}
+
+/* ---------- 2. 热力图网格容器 ---------- */
+.ta-scroll {
+  margin-top: 0.625rem;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 1px;
+}
+
+.ta-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.ta-board {
+  min-width: 28rem;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .ta-board {
+    min-width: 0;
+  }
+}
+
+.ta-months {
+  display: grid;
+  column-gap: 2px;
+  margin-bottom: 0.3125rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+.ta-month-label {
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.ta-grid {
+  display: grid;
+  column-gap: 2px;
+}
+
+.ta-week {
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  row-gap: 2px;
+}
+
+/* 单个日期热力格（默认显式透明阴影，确保与 level=4 发光阴影插值丝滑无跳变） */
+.ta-cell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background-color: var(--ta-heat-0);
+  box-shadow: 0 0 0 0 rgb(251 146 60 / 0);
+  cursor: pointer;
+  transform-origin: center;
+  transition:
+    opacity 220ms var(--ta-ease-expo),
+    box-shadow 260ms var(--ta-ease-expo),
+    transform 180ms var(--ta-ease-expo);
+}
+
+.ta-cell[data-in-range='false'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ta-cell[data-level='1'] { background-color: var(--ta-heat-1); }
+.ta-cell[data-level='2'] { background-color: var(--ta-heat-2); }
+.ta-cell[data-level='3'] { background-color: var(--ta-heat-3); }
+.ta-cell[data-level='4'] {
+  background-color: var(--ta-heat-4);
+  box-shadow: var(--ta-heat-4-glow);
+}
+
+.ta-cell[data-in-range='true'][data-dim='true'] {
+  opacity: 0.2;
+}
+
+.ta-cell:hover {
+  transform: scale(1.24);
+  z-index: 2;
+  position: relative;
+}
+
+.ta-cell:focus-visible,
+.ta-cell[data-active='true'] {
+  opacity: 1;
+  transform: scale(1.26);
+  z-index: 3;
+  position: relative;
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--background), 0 0 0 3px var(--accent);
+}
+
+/* ---------- 3. 底部汇总与 Less - More 图例 ---------- */
+.ta-footer {
+  container-type: inline-size;
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+
+@container (max-width: 26.5rem) {
+  .ta-footer {
+    display: grid;
+    justify-content: start;
+  }
+}
+
+.ta-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.4rem;
+}
+
+.ta-summary > span,
+.ta-pills-right > span {
+  white-space: nowrap;
+}
+
+.ta-num {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-sep {
+  opacity: 0.45;
+}
+
+.ta-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+.ta-legend-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ta-swatch {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: transform 180ms var(--ta-ease-expo), box-shadow 180ms var(--ta-ease-expo);
+}
+
+.ta-swatch[data-level='0'] { background-color: var(--ta-heat-0); }
+.ta-swatch[data-level='1'] { background-color: var(--ta-heat-1); }
+.ta-swatch[data-level='2'] { background-color: var(--ta-heat-2); }
+.ta-swatch[data-level='3'] { background-color: var(--ta-heat-3); }
+.ta-swatch[data-level='4'] { background-color: var(--ta-heat-4); }
+
+.ta-swatch:hover,
+.ta-swatch[data-selected='true'] {
+  transform: scale(1.26);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* ---------- 4. 固定 4 槽位丝滑模型占比条与稳态双行洞察微条 ---------- */
+.ta-insights {
+  /* 将容器查询隔离在独立块内，不包裹 .ta-tooltip，不影响毛玻璃采样 */
+  container-type: inline-size;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--border);
+}
+
+.ta-model-bar {
+  display: flex;
+  width: 100%;
+  height: 0.3125rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--ta-seg-other);
+}
+
+.ta-model-seg {
+  height: 100%;
+  flex-basis: 0;
+  min-width: 0;
+  box-shadow: inset -1.5px 0 0 var(--background);
+}
+
+.ta-model-seg[data-slot='0'] { background-color: var(--ta-seg-1); }
+.ta-model-seg[data-slot='1'] { background-color: var(--ta-seg-2); }
+.ta-model-seg[data-slot='2'] { background-color: var(--ta-seg-3); }
+.ta-model-seg[data-slot='3'] { background-color: var(--ta-seg-4); }
+.ta-model-seg[data-slot='other'] {
+  background-color: var(--ta-seg-other);
+  box-shadow: none;
+}
+
+.ta-insights-meta {
+  margin-top: 0.45rem;
+  display: grid;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-model-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 0.25rem 0.65rem;
+  min-width: 0;
+  min-height: 1.4em;
+}
+
+.ta-model-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.ta-model-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.ta-model-dot[data-slot='0'] { background-color: var(--ta-seg-1); }
+.ta-model-dot[data-slot='1'] { background-color: var(--ta-seg-2); }
+.ta-model-dot[data-slot='2'] { background-color: var(--ta-seg-3); }
+.ta-model-dot[data-slot='3'] { background-color: var(--ta-seg-4); }
+
+.ta-model-name {
+  display: inline-block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--secondary-foreground);
+}
+
+.ta-pills-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  white-space: nowrap;
+}
+
+/* 窄容器（如 1024px 半栏或移动端）下模型图例可能折成 2 行，提前锁定恒定两行高度确保 0 跳动 */
+@container (max-width: 32.2rem) {
+  .ta-model-legend {
+    min-height: calc(2.8em + 0.25rem);
+  }
+}
+
+@container (max-width: 24rem) {
+  .ta-model-name {
+    max-width: 15ch;
+  }
+}
+
+.ta-pill-accent {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* ---------- 5. 单层直驱毛玻璃浮层（避免嵌套 transform 破坏 Chromium backdrop-filter 采样） ---------- */
+.ta-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: min(16rem, 100%);
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--ta-tip-border);
+  background: var(--ta-tip-bg);
+  backdrop-filter: blur(22px) saturate(185%);
+  box-shadow: var(--ta-tip-shadow);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+
+.ta-tooltip[data-below='true'] {
+  transform-origin: 50% 0%;
+}
+
+.ta-tooltip[data-pinned='true'][data-visible='true'] {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--ta-tip-border));
+}
+
+.ta-tooltip[data-pinned='true'][data-visible='true'] .ta-tip-close {
+  pointer-events: auto;
+}
+
+.ta-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ta-tip-date {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-tip-close {
+  border: 0;
+  background: color-mix(in srgb, var(--muted) 80%, transparent);
+  color: var(--secondary-foreground);
+  border-radius: 0.375rem;
+  padding: 0.12rem 0.42rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  cursor: pointer;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.ta-tip-close:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+.ta-tip-metric {
+  margin-top: 0.32rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ta-tip-tokens {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-tip-msgs {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--secondary-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-tip-breakdown {
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-tip-breakdown strong {
+  color: var(--secondary-foreground);
+  font-weight: 550;
+}
+
+.ta-tip-models {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ta-tip-model-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-tip-model-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.ta-tip-client-tag {
+  flex-shrink: 0;
+  padding: 0.05rem 0.32rem;
+  border-radius: 0.25rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.625rem;
+  font-weight: 550;
+}
+
+.ta-tip-model-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+
+.ta-tip-model-val {
+  flex-shrink: 0;
+  color: var(--secondary-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ta-wrap *,
+  .ta-wrap *::before,
+  .ta-wrap *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ta-cell:hover,
+  .ta-cell:focus-visible,
+  .ta-cell[data-active='true'],
+  .ta-swatch:hover,
+  .ta-swatch[data-selected='true'] {
+    transform: none !important;
+  }
+}

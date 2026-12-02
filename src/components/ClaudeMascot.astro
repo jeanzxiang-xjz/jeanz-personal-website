@@ -1,0 +1,249 @@
+---
+interface Props {
+  subject?: string;
+  label?: string;
+}
+
+const {
+  subject = '一个人',
+  label = `${subject} + Claude Code`,
+} = Astro.props;
+---
+
+<span
+  class="claude-mascot group relative me-1.5 inline-flex items-baseline overflow-visible leading-[18px] whitespace-nowrap select-none"
+  role="img"
+  aria-label={label}
+>
+  <!-- 左侧橙色像素风格括号 [ -->
+  <svg
+    class="claude-bracket block h-[18px] w-[5px] shrink-0 self-center text-[#D97757]/80 transition-colors duration-200 group-hover:text-[#D97757]"
+    width="5"
+    height="18"
+    viewBox="0 0 5 18"
+    fill="currentColor"
+    shape-rendering="crispEdges"
+    aria-hidden="true"
+  >
+    <rect x="1" y="0" width="4" height="1" />
+    <rect x="0" y="1" width="3" height="1" />
+    <rect x="0" y="2" width="2" height="14" />
+    <rect x="0" y="16" width="3" height="1" />
+    <rect x="1" y="17" width="4" height="1" />
+  </svg>
+
+  <span class="inline-flex h-[18px] items-baseline gap-1 bg-[#D97757]/[0.06] pl-[4px] pr-1 leading-[18px] transition-colors duration-200 group-hover:bg-[#D97757]/[0.12]">
+    {subject && <span class="font-medium text-foreground">{subject}</span>}
+    {subject && <span class="self-center font-mono text-xs font-semibold leading-none text-[#D97757]/85" aria-hidden="true">+</span>}
+
+    <span class="relative inline-flex h-[16px] w-[18px] shrink-0 self-center items-end justify-center overflow-visible">
+      <!-- 脚底半透明椭圆阴影：随跳跃高度反向缩放 -->
+      <span
+        class="claude-mascot-shadow pointer-events-none absolute bottom-0 left-1/2 h-[2px] w-3.5 -translate-x-1/2 rounded-full bg-[#D97757]/30 motion-reduce:animate-none"
+        aria-hidden="true"
+      />
+
+      <!-- Claude Code 像素小精灵 (Clawd, 18x16 整数像素网格，居中对称排布) -->
+      <svg
+        class="claude-mascot-sprite relative block h-[16px] w-[18px] shrink-0 overflow-visible motion-reduce:animate-none"
+        width="18"
+        height="16"
+        viewBox="0 0 18 16"
+        fill="none"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+      >
+        <!-- 躯干与四条像素短腿 (y: 2..14) -->
+        <g fill="#D97757">
+          <rect x="2" y="2" width="14" height="9" />
+          <rect x="3" y="11" width="2" height="3" />
+          <rect x="6" y="11" width="2" height="3" />
+          <rect x="10" y="11" width="2" height="3" />
+          <rect x="13" y="11" width="2" height="3" />
+        </g>
+
+        <!-- 默认态：自然下垂的像素双臂 -->
+        <g class="claude-arms-down" fill="#D97757">
+          <rect x="0" y="6" width="2" height="2" />
+          <rect x="0" y="8" width="1" height="2" />
+          <rect x="16" y="6" width="2" height="2" />
+          <rect x="17" y="8" width="1" height="2" />
+        </g>
+
+        <!-- Hover 帧 A：向上高举欢呼 -->
+        <g class="claude-arms-up-a" fill="#D97757">
+          <rect x="0" y="4" width="2" height="2" />
+          <rect x="0" y="1" width="1" height="3" />
+          <rect x="16" y="4" width="2" height="2" />
+          <rect x="17" y="1" width="1" height="3" />
+        </g>
+
+        <!-- Hover 帧 B：微张挥舞过渡帧 -->
+        <g class="claude-arms-up-b" fill="#D97757">
+          <rect x="0" y="4" width="2" height="2" />
+          <rect x="0" y="2" width="1" height="2" />
+          <rect x="16" y="4" width="2" height="2" />
+          <rect x="17" y="2" width="1" height="2" />
+        </g>
+
+        <!-- 默认态：深色反差像素双目 -->
+        <g class="claude-eyes-normal" fill="#0A0A0A">
+          <rect x="5" y="4" width="2" height="3" />
+          <rect x="11" y="4" width="2" height="3" />
+        </g>
+
+        <!-- Hover 态：开心眯眼 > < -->
+        <g class="claude-eyes-happy" fill="#0A0A0A" shape-rendering="geometricPrecision">
+          <path d="M4 3.85 L7 5 L7 6 L4 7.15 L4 6.15 L5.65 5.5 L4 4.85 Z" />
+          <path d="M14 3.85 L11 5 L11 6 L14 7.15 L14 6.15 L12.35 5.5 L14 4.85 Z" />
+        </g>
+      </svg>
+    </span>
+  </span>
+
+  <!-- 右侧橙色像素风格括号 ] -->
+  <svg
+    class="claude-bracket block h-[18px] w-[5px] shrink-0 self-center text-[#D97757]/80 transition-colors duration-200 group-hover:text-[#D97757]"
+    width="5"
+    height="18"
+    viewBox="0 0 5 18"
+    fill="currentColor"
+    shape-rendering="crispEdges"
+    aria-hidden="true"
+  >
+    <rect x="0" y="0" width="4" height="1" />
+    <rect x="2" y="1" width="3" height="1" />
+    <rect x="3" y="2" width="2" height="14" />
+    <rect x="2" y="16" width="3" height="1" />
+    <rect x="0" y="17" width="4" height="1" />
+  </svg>
+</span>
+
+<style>
+  /* 默认每 2.5s 触发一次轻量弹性跳跃，落地带 scaleY(0.92) 压缩回弹 */
+  .claude-mascot-sprite {
+    transform-origin: center bottom;
+    animation: claude-idle-hop 2.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .claude-mascot-shadow {
+    animation: claude-idle-shadow 2.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .claude-arms-up-a,
+  .claude-arms-up-b,
+  .claude-eyes-happy {
+    opacity: 0;
+  }
+
+  /* Hover：连续欢快跳跃 + 手臂上举像素帧切换 + 开心 > < 眯眼 */
+  .claude-mascot:hover .claude-mascot-sprite {
+    animation: claude-joy-hop 0.52s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .claude-mascot:hover .claude-mascot-shadow {
+    animation: claude-joy-shadow 0.52s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .claude-mascot:hover .claude-arms-down,
+  .claude-mascot:hover .claude-eyes-normal {
+    opacity: 0;
+  }
+
+  .claude-mascot:hover .claude-eyes-happy {
+    opacity: 1;
+  }
+
+  .claude-mascot:hover .claude-arms-up-a {
+    animation: claude-arm-frame-a 0.52s steps(1) infinite;
+  }
+
+  .claude-mascot:hover .claude-arms-up-b {
+    animation: claude-arm-frame-b 0.52s steps(1) infinite;
+  }
+
+  @keyframes claude-idle-hop {
+    0%, 74%, 100% {
+      transform: translateY(0) scaleX(1) scaleY(1);
+    }
+    77% {
+      transform: translateY(0.5px) scaleX(1.05) scaleY(0.94);
+    }
+    84% {
+      transform: translateY(-4px) scaleX(0.96) scaleY(1.04);
+    }
+    91% {
+      transform: translateY(0) scaleX(1.07) scaleY(0.92);
+    }
+    96% {
+      transform: translateY(-0.5px) scaleX(0.99) scaleY(1.01);
+    }
+  }
+
+  @keyframes claude-idle-shadow {
+    0%, 74%, 100% {
+      transform: scaleX(1);
+      opacity: 0.9;
+    }
+    77% {
+      transform: scaleX(1.08);
+      opacity: 1;
+    }
+    84% {
+      transform: scaleX(0.62);
+      opacity: 0.38;
+    }
+    91% {
+      transform: scaleX(1.15);
+      opacity: 1;
+    }
+  }
+
+  @keyframes claude-joy-hop {
+    0%, 100% {
+      transform: translateY(0) scaleX(1.07) scaleY(0.92);
+    }
+    45%, 55% {
+      transform: translateY(-4.5px) scaleX(0.95) scaleY(1.05);
+    }
+  }
+
+  @keyframes claude-joy-shadow {
+    0%, 100% {
+      transform: scaleX(1.12);
+      opacity: 1;
+    }
+    45%, 55% {
+      transform: scaleX(0.58);
+      opacity: 0.35;
+    }
+  }
+
+  @keyframes claude-arm-frame-a {
+    0%, 100% { opacity: 0; }
+    20%, 80% { opacity: 1; }
+  }
+
+  @keyframes claude-arm-frame-b {
+    0%, 19.99%, 80.01%, 100% { opacity: 1; }
+    20%, 80% { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .claude-mascot-sprite,
+    .claude-mascot-shadow,
+    .claude-mascot:hover .claude-mascot-sprite,
+    .claude-mascot:hover .claude-mascot-shadow,
+    .claude-mascot:hover .claude-arms-up-a,
+    .claude-mascot:hover .claude-arms-up-b {
+      animation: none;
+    }
+
+    .claude-mascot:hover .claude-arms-up-a {
+      opacity: 1;
+    }
+    .claude-mascot:hover .claude-arms-up-b {
+      opacity: 0;
+    }
+  }
+</style>

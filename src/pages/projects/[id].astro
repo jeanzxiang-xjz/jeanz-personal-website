@@ -1,0 +1,122 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import WorkCover from '../../components/WorkCover.astro';
+import WorkLinks from '../../components/WorkLinks.astro';
+import Icon from '../../components/Icon.astro';
+import { getWorks, KIND_LABEL, type Work } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const works = await getWorks();
+  return works.map((work) => ({ params: { id: work.id }, props: { work } }));
+}
+
+interface Props {
+  work: Work;
+}
+
+const { work } = Astro.props;
+const { Content, headings } = await render(work);
+const { title, summary, kind, role, period, stack, highlights } = work.data;
+const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+---
+
+<Base title={title} description={summary}>
+  <article class="container-page py-10 sm:py-14">
+    <a
+      href="/projects"
+      class="mb-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      data-no-print
+      data-reveal
+    >
+      <Icon name="arrow-left" class="size-3.5" />
+      全部作品
+    </a>
+
+    <header data-reveal>
+      <div class="flex flex-wrap gap-1.5">
+        <span class="tag">{KIND_LABEL[kind]}</span>
+        {work.data.repo && <span class="tag">开源</span>}
+      </div>
+      <h1 class="type-page-title mt-3 text-foreground">{title}</h1>
+      <p class="type-lead mt-4">{summary}</p>
+      <div class="mt-6">
+        <WorkLinks work={work} detail={false} />
+      </div>
+    </header>
+
+    <div class="group mt-10" data-reveal>
+      <WorkCover work={work} eager aspect="aspect-[16/10] sm:aspect-[9/4]" />
+    </div>
+
+    <dl class="mt-8 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-[1fr_1.4fr]" data-reveal>
+      <div class="bg-background p-5">
+        <dt class="text-sm text-muted-foreground">我的角色</dt>
+        <dd class="mt-1 font-medium">{role}</dd>
+        {
+          period && (
+            <>
+              <dt class="mt-4 text-sm text-muted-foreground">时间</dt>
+              <dd class="mt-1 font-medium">{period}</dd>
+            </>
+          )
+        }
+      </div>
+      <div class="bg-background p-5">
+        <dt class="text-sm text-muted-foreground">技术栈</dt>
+        <dd class="mt-2 flex flex-wrap gap-1.5">
+          {stack.map((name) => <span class="tag">{name}</span>)}
+        </dd>
+      </div>
+    </dl>
+
+    {
+      highlights.length > 0 && (
+        <ul class="mt-8 grid gap-3 sm:grid-cols-2" data-reveal>
+          {highlights.map((item) => (
+            <li class="flex gap-2.5 rounded-2xl border p-4 text-[0.95rem]">
+              <Icon name="check" class="mt-1 size-4 text-emerald-500" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    <div class:list={['mt-12 grid gap-12', toc.length > 1 && 'lg:grid-cols-[minmax(0,1fr)_16rem]']}>
+      <div class="prose max-w-[46rem]" data-reveal="soft">
+        <Content />
+      </div>
+
+      {
+        toc.length > 1 && (
+          <aside class="hidden lg:block" data-no-print>
+            <nav class="sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto pr-2 text-sm" aria-label="项目目录" data-reveal="soft">
+              <p class="mb-3 font-semibold text-foreground">目录</p>
+              <ul class="grid gap-1.5 border-l">
+                {toc.map((heading) => (
+                  <li>
+                    <a
+                      href={`#${heading.slug}`}
+                      class:list={[
+                        '-ml-px block border-l border-transparent py-0.5 leading-snug text-muted-foreground transition-colors hover:border-foreground hover:text-foreground',
+                        heading.depth === 3 ? 'pl-6 text-[0.8125rem]' : 'pl-3.5',
+                      ]}
+                    >
+                      {heading.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </aside>
+        )
+      }
+    </div>
+
+    <footer class="mt-14 flex flex-wrap items-center justify-between gap-4 border-t pt-8" data-no-print data-reveal>
+      <WorkLinks work={work} detail={false} />
+      <a href="/projects" class="text-sm text-muted-foreground transition-colors hover:text-foreground">← 回到全部作品</a>
+    </footer>
+  </article>
+</Base>

@@ -1,0 +1,97 @@
+---
+const routes = [
+  {
+    scene: '从零建新站',
+    action: '直接起高完成度初版骨架',
+    skill: 'frontend-design',
+    note: '避免手写零散样板',
+  },
+  {
+    scene: '定方向与边界',
+    action: '先对齐信息架构与受众',
+    skill: '主 Session 问 Brief',
+    note: '先 Plan 后 Code',
+  },
+  {
+    scene: '锚定美学基调',
+    action: '注入单一风格约束',
+    skill: '只 Load 1 个 Style Skill',
+    note: '多 Skill 混用审美会糊',
+    highlight: true,
+  },
+  {
+    scene: '拆解目标参考站',
+    action: '提取排版、留白与交互基因',
+    skill: 'design-dna',
+    note: '传入参考图或目标 URL',
+  },
+  {
+    scene: '重构已有项目',
+    action: '优化交互体验与模块编排',
+    skill: 'redesign-existing-projects',
+    note: '保留核心逻辑，升级体验',
+  },
+  {
+    scene: '旧系统彻底换血',
+    action: '从零重做视觉与界面语言',
+    skill: 'impeccable',
+    note: '适合大版本推倒重来',
+  },
+  {
+    scene: 'React + Tailwind 基建',
+    action: '统一 Design Tokens 与原子组件',
+    skill: 'tailwind-design-system + shadcn',
+    note: '保证深浅主题与间距一致',
+  },
+  {
+    scene: '动效与终验',
+    action: '按需增强叙事 + 自动化走查',
+    skill: 'GSAP / Three.js · web-design-guidelines + Playwright',
+    note: '克制动效 + 真实浏览器验收',
+  },
+];
+---
+
+<figure class="not-prose my-8">
+  <div class="card overflow-hidden rounded-2xl">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-5 py-3.5">
+      <div class="flex items-center gap-2">
+        <span class="size-2 rounded-full bg-gradient-to-r from-grad-from to-grad-to" aria-hidden="true"></span>
+        <span class="text-sm font-semibold">Agent 网站设计路由表（按场景按需挂载）</span>
+      </div>
+      <span class="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-300">
+        铁律：别一次 Load 一堆 Skill，审美会糊
+      </span>
+    </div>
+
+    <div class="grid gap-px bg-border sm:grid-cols-2">
+      {
+        routes.map((r) => (
+          <div
+            class:list={[
+              'flex flex-col justify-between gap-2.5 bg-card p-4 sm:p-5',
+              r.highlight && 'bg-violet-500/[0.03] dark:bg-violet-400/[0.04]',
+            ]}
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold text-foreground">{r.scene}</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">{r.action}</p>
+              </div>
+              <span class="text-[0.7rem] text-muted-foreground">{r.note}</span>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1">
+              <span class="font-mono text-xs text-muted-foreground">→</span>
+              <code class="rounded-md border bg-muted/70 px-2 py-0.5 font-mono text-xs font-medium text-foreground break-words">
+                {r.skill}
+              </code>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <figcaption class="mt-3 text-center text-sm text-muted-foreground">
+    图 2：不同阶段只加载对应职责的单一 Skill，保持审美纯粹度
+  </figcaption>
+</figure>

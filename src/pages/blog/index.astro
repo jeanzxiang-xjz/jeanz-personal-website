@@ -1,0 +1,64 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { formatDate, getPosts, isoDate } from '../../lib/content';
+
+const posts = await getPosts();
+---
+
+<Base title="文章" description="技术沉淀、工程思考与一些工具心得。">
+  <section class="container-page py-12 sm:py-16">
+    <header class="mb-10 flex flex-wrap items-end justify-between gap-4" data-reveal>
+      <div>
+        <h1 class="type-page-title text-foreground">文章</h1>
+        <p class="type-lead mt-3">技术沉淀、工程思考与一些工具心得</p>
+      </div>
+      <a class="btn btn-outline" href="/rss.xml"><Icon name="rss" />RSS 订阅</a>
+    </header>
+
+    {
+      posts.length === 0 ? (
+        <div class="card px-6 py-14 text-center" data-reveal>
+          <p class="text-lg font-semibold">第一篇文章还在写</p>
+          <p class="mx-auto mt-2 max-w-md text-muted-foreground">
+            接下来会写个人 Agent 架构、自托管项目和 AI 辅助工程的实践。可以先订阅 RSS，或者看看我的项目。
+          </p>
+          <div class="mt-6 flex flex-wrap justify-center gap-3">
+            <a class="btn btn-primary" href="/projects">看作品<Icon name="arrow-right" /></a>
+            <a class="btn btn-outline" href="/rss.xml"><Icon name="rss" />订阅</a>
+          </div>
+        </div>
+      ) : (
+        <ul class="grid">
+          {posts.map((post) => (
+            <li class="border-t last:border-b" data-reveal>
+              <a href={`/blog/${post.id}`} class="group grid gap-1 py-6 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-start sm:gap-8">
+                <time datetime={isoDate(post.data.pubDate)} class="pt-1 font-mono text-xs text-muted-foreground tabular-nums">
+                  {formatDate(post.data.pubDate)}
+                </time>
+                <div class="min-w-0 max-w-3xl">
+                  <h2 class="type-heading flex flex-wrap items-center gap-2 text-foreground transition-colors group-hover:text-accent">
+                    {post.data.title}
+                    {post.data.draft && <span class="tag bg-amber-500/20 font-normal">草稿</span>}
+                  </h2>
+                  <p class="mt-1.5 text-sm leading-[1.6] text-secondary-foreground">{post.data.description}</p>
+                  {post.data.tags.length > 0 && (
+                    <ul class="mt-2.5 flex flex-wrap gap-1.5">
+                      {post.data.tags.map((tag) => (
+                        <li class="tag">{tag}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <span class="hidden shrink-0 items-center gap-1 pt-1 font-mono text-xs font-medium text-secondary-foreground transition-colors group-hover:text-foreground md:inline-flex">
+                  <span>阅读全文</span>
+                  <span class="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">→</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+</Base>

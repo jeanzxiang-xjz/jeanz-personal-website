@@ -1,0 +1,63 @@
+---
+interface Props {
+  title: string;
+  alignLinkWithTitle?: boolean;
+  description?: string;
+  /** 专属工程标尺眉标，如 '01 / CAPABILITIES' */
+  spec?: string;
+  /** 右侧的「查看全部」链接 */
+  href?: string;
+  linkLabel?: string;
+}
+const { title, description, spec, href, alignLinkWithTitle, linkLabel = '查看全部' } = Astro.props;
+const cleanDesc = description?.replace(/[。.]$/, '');
+---
+
+<div class:list={["mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3", { "inline-link": alignLinkWithTitle }]} data-reveal>
+  <div>
+    {
+      spec && (
+        <div class="spec-label mb-2">
+          <span class="spec-index">{spec.split('/')[0]?.trim()}</span>
+          {spec.includes('/') && (
+            <>
+              <span aria-hidden="true">/</span>
+              <span>{spec.split('/').slice(1).join('/').trim()}</span>
+            </>
+          )}
+        </div>
+      )
+    }
+    <h2 class="type-section-title text-foreground">{title}</h2>
+    {cleanDesc && <p class="mt-1.5 max-w-2xl text-sm leading-[1.55] text-secondary-foreground">{cleanDesc}</p>}
+  </div>
+  {
+    href && (
+      <a
+        href={href}
+        class="group inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-secondary-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <span>{linkLabel}</span>
+        <span class="font-mono text-xs transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">
+          →
+        </span>
+      </a>
+    )
+  }
+</div>
+
+<style>
+  @media (max-width: 43.999rem) {
+    .inline-link {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .inline-link > div { display: contents; }
+    .inline-link .spec-label { grid-column: 1 / -1; margin: 0; }
+    .inline-link h2 { grid-area: 2 / 1; align-self: center; }
+    .inline-link > a { grid-area: 2 / 2; margin-right: -0.5rem; }
+    .inline-link p { grid-column: 1 / -1; margin: 0; }
+  }
+</style>

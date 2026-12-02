@@ -1,0 +1,76 @@
+---
+import SectionHeading from './SectionHeading.astro';
+import WorkCover from './WorkCover.astro';
+import WorkLinks from './WorkLinks.astro';
+import Icon from './Icon.astro';
+import { KIND_LABEL, type Work } from '../lib/content';
+
+interface Props {
+  works: Work[];
+}
+const { works } = Astro.props;
+---
+
+<section id="works" class="container-page py-12 sm:py-16">
+  <SectionHeading
+    spec="04 / Selected works"
+    title="独立作品与开源项目"
+    description="从需求定义、架构设计到自动化部署上线的真实交付物"
+    href="/projects"
+    linkLabel="全部作品"
+  />
+  <div class="grid gap-6 sm:gap-8">
+    {
+      works.map((work, index) => (
+        <article
+          class="card spotlight-card group grid items-center gap-6 p-5 sm:p-7 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10"
+          data-reveal
+        >
+          <a
+            href={`/projects/${work.id}`}
+            class:list={['block min-w-0', index % 2 === 1 && 'lg:order-2']}
+            aria-label={`${work.data.title} 详情`}
+            tabindex="-1"
+          >
+            <WorkCover work={work} />
+          </a>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs font-medium text-accent tabular-nums">
+                0{index + 1}
+              </span>
+              <span class="tag">{KIND_LABEL[work.data.kind]}</span>
+              {work.data.repo && <span class="tag">开源</span>}
+            </div>
+            <h3 class="mt-2.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.65rem]">
+              <a href={`/projects/${work.id}`} class="transition-colors hover:text-accent">
+                {work.data.title}
+              </a>
+            </h3>
+            <p class="mt-2 text-pretty text-sm leading-relaxed text-secondary-foreground sm:text-[0.95rem]">
+              {work.data.summary}
+            </p>
+            {work.data.highlights.length > 0 && (
+              <ul class="mt-4 grid gap-2 text-sm text-secondary-foreground">
+                {work.data.highlights.slice(0, 3).map((item) => (
+                  <li class="flex items-start gap-2.5">
+                    <Icon name="check" class="mt-1 size-4 shrink-0 text-positive" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ul class="mt-4 flex flex-wrap gap-1.5">
+              {work.data.stack.slice(0, 5).map((name) => (
+                <li class="tag font-mono text-xs">{name}</li>
+              ))}
+            </ul>
+            <div class="mt-6">
+              <WorkLinks work={work} />
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</section>

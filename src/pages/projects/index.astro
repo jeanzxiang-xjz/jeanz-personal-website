@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import WorkCover from '../../components/WorkCover.astro';
+import Icon from '../../components/Icon.astro';
+import { getWorks, KIND_LABEL } from '../../lib/content';
+
+const works = await getWorks();
+---
+
+<Base title="作品" description="独立做出来的产品、工具和网站。">
+  <section class="container-page py-12 sm:py-16">
+    <header class="mb-10 max-w-2xl" data-reveal>
+      <h1 class="type-page-title text-foreground">作品</h1>
+      <p class="type-lead mt-3">
+        独立做出来的产品、工具和网站，每一个都由我一个人从设计做到上线
+      </p>
+    </header>
+
+    <ul class="grid gap-6 md:grid-cols-2">
+      {
+        works.map((work, index) => (
+          <li data-reveal>
+            <a href={`/projects/${work.id}`} class="group block">
+              <WorkCover work={work} eager={index < 2} />
+              <div class="mt-4 flex flex-wrap items-center gap-1.5">
+                <span class="tag">{KIND_LABEL[work.data.kind]}</span>
+                {work.data.repo && <span class="tag">开源</span>}
+                {work.data.stars && (
+                  <span class="tag gap-1 font-mono tabular-nums">
+                    <span class="text-accent">★</span>
+                    {work.data.stars}
+                  </span>
+                )}
+              </div>
+              <h2 class="type-heading mt-2.5 flex items-center gap-2 text-foreground transition-colors group-hover:text-accent">
+                {work.data.title}
+                <Icon
+                  name="arrow-right"
+                  class="size-4 -translate-x-1 opacity-0 transition-[transform,opacity] group-hover:translate-x-0 group-hover:opacity-100"
+                />
+              </h2>
+              <p class="mt-1.5 text-sm leading-[1.6] text-secondary-foreground">{work.data.summary}</p>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>

@@ -1,0 +1,30 @@
+# systemd 服务单元模板：在阿里云 ECS 上托管极简“联系我”飞书推送服务
+# 安装步骤：
+#   sudo mkdir -p /opt/jeanz-contact
+#   sudo cp deploy/contact-server.py /opt/jeanz-contact/contact-server.py
+#   sudo cp deploy/contact.env.example /etc/jeanz-contact.env && sudo chmod 600 /etc/jeanz-contact.env
+#   sudo vim /etc/jeanz-contact.env   # 填入真实的 FEISHU_WEBHOOK_URL 和站点域名
+#   sudo cp deploy/jeanz-contact.service /etc/systemd/system/jeanz-contact.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now jeanz-contact
+#   sudo systemctl status jeanz-contact
+
+[Unit]
+Description=Jeanz Site Contact Webhook Service (Feishu)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=jeanz-contact
+EnvironmentFile=/etc/jeanz-contact.env
+ExecStart=/usr/bin/python3 -u /opt/jeanz-contact/contact-server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

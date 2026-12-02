@@ -1,0 +1,48 @@
+# Caddy 配置示例：证书自动申请和续期。
+# 用法：
+# 1. 按 deploy/jeanz-contact.service 注释启动本机飞书联系表单服务（127.0.0.1:8787）；
+# 2. 把 your-domain.com 换成正式域名，放到 /etc/caddy/Caddyfile，执行 systemctl reload caddy；
+# 3. （可选）如需在服务端定时静默刷新 AI Token 热力图，将 scripts/sync-token-activity.mjs
+#    放到 /usr/local/bin/sync-token-activity.mjs（切勿放进站点根目录），并配置 crontab：
+#    */30 * * * * TOKENS_CI_READ_TOKEN=你的只读Token /usr/bin/node /usr/local/bin/sync-token-activity.mjs /var/www/jeanz-site/token-activity.json >/dev/null 2>&1
+
+your-domain.com {
+	root * /var/www/jeanz-site
+	encode zstd gzip
+
+	# 带哈希的静态资源长期缓存
+	@assets path /_astro/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# Token 热力图已清洗静态快照：由构建或服务器 crontab 原子写入，短缓存 5 分钟
+	@tokenJson path /token-activity.json
+	header @tokenJson Cache-Control "public, max-age=300"
+
+	# “联系我”表单同域反代 -> 本机 Python 飞书推送服务（deploy/jeanz-contact.service）
+	handle /api/contact {
+		request_body {
+			max_size 32KB
+		}
+		reverse_proxy 127.0.0.1:8787 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	try_files {path} {path}/index.html {path}.html
+	file_server
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}
+
+www.your-domain.com {
+	redir https://your-domain.com{uri} permanent
+}

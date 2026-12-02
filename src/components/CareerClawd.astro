@@ -1,0 +1,96 @@
+<career-clawd data-facing="left">
+  <div class="clawd-sky">
+    <div class="clawd-track">
+      <button type="button" class="clawd" aria-label="和 Clawd 打个招呼" disabled>
+        <span class="clawd-pixels" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</career-clawd>
+
+<style>
+  career-clawd {
+    display: block;
+    position: relative;
+    z-index: 2;
+  }
+  .clawd-sky {
+    position: absolute;
+    inset: auto 0 0;
+    height: 10rem;
+    overflow: clip;
+    pointer-events: none;
+  }
+  .clawd-track {
+    position: absolute;
+    inset: auto max(9rem, 12%) 0 clamp(23.5rem, 29vw, 25.5rem);
+    height: 1px;
+  }
+  .clawd {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 76px;
+    height: 46px;
+    margin-left: -38px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    border-radius: 4px;
+    cursor: default;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  career-clawd:not([data-ready]) .clawd { left: 100%; }
+  .clawd:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  /* The kite extends to the right of Clawd. Its tip is also a click target. */
+  career-clawd[data-action="kite"] .clawd {
+    cursor: pointer;
+    width: 93px;
+    height: 83px;
+    margin-left: -30px;
+  }
+  career-clawd[data-action="kite"] .clawd-pixels { left: 3px; }
+  .clawd-pixels {
+    position: absolute;
+    bottom: 0;
+    left: calc(50% - 27px);
+    width: 55px;
+    height: 37px;
+    background: url('../assets/clawd/frames.webp') no-repeat 0 0;
+    image-rendering: pixelated;
+    transform-origin: 27px bottom;
+    transform: scale(2.5);
+    pointer-events: none;
+  }
+  career-clawd[data-facing="left"] .clawd-pixels { transform: scale(-2.5, 2.5); }
+
+  /* On narrow screens the description occupies the full width above the list. */
+  @media (max-width: 47.999rem) {
+    career-clawd { height: 3.5rem; }
+    .clawd-track { inset-inline: 3.5rem; }
+  }
+  @media print {
+    career-clawd { display: none; }
+  }
+</style>
+
+<script>
+  import { mountCareerClawd } from '../lib/careerClawd';
+
+  class CareerClawd extends HTMLElement {
+    private cleanup?: () => void;
+
+    connectedCallback() {
+      this.cleanup = mountCareerClawd(this);
+    }
+
+    disconnectedCallback() {
+      this.cleanup?.();
+    }
+  }
+
+  if (!customElements.get('career-clawd')) customElements.define('career-clawd', CareerClawd);
+</script>

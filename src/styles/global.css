@@ -1,0 +1,553 @@
+@import "tailwindcss";
+
+/* 深色模式由 <html class="dark"> 控制 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- 设计变量：深邃曜石/温润纸白 + 琉璃琥珀光效系统 ---------- */
+:root {
+  --background: #f8f7f4;
+  --foreground: #141413;
+  --secondary-foreground: #45433f;
+  --card: #ffffff;
+  --muted: #efede8;
+  --muted-foreground: #656159;
+  --border: rgb(20 20 19 / 0.08);
+  --primary: #141413;
+  --primary-foreground: #faf9f6;
+  --accent: #d95d22;
+  --accent-soft: rgb(217 93 34 / 0.1);
+  --accent-foreground: #ffffff;
+  --positive: #10b981;
+  --ring: #d95d22;
+  --grad-from: #d95d22;
+  --grad-to: #f59e0b;
+  --card-shadow: 0 1px 2px rgb(20 20 19 / 0.04), 0 8px 24px -4px rgb(20 20 19 / 0.04);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-reveal: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --reveal-blur: 6px;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0d0d0f;
+  --foreground: #f2f2f0;
+  --secondary-foreground: #b8b7b1;
+  --card: #141417;
+  --muted: #1d1d22;
+  --muted-foreground: #96958e;
+  --border: rgb(255 255 255 / 0.08);
+  --primary: #f2f2f0;
+  --primary-foreground: #0d0d0f;
+  --accent: #f97316;
+  --accent-soft: rgb(249 115 22 / 0.14);
+  --accent-foreground: #0d0d0f;
+  --positive: #34d399;
+  --ring: #f97316;
+  --grad-from: #fb923c;
+  --grad-to: #f97316;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-positive: var(--positive);
+  --color-ring: var(--ring);
+  --color-grad-from: var(--grad-from);
+  --color-grad-to: var(--grad-to);
+
+  /* 只用系统字体：中文不下载任何字体文件，首屏最快 */
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", monospace;
+
+  --shadow-card: var(--card-shadow);
+}
+
+@layer base {
+  *, ::before, ::after {
+    border-color: var(--border);
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+    font-optical-sizing: auto;
+    text-autospace: normal;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    text-align: start;
+    overflow-wrap: break-word;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  abbr[title] {
+    text-decoration: underline dotted;
+    text-underline-position: from-font;
+    cursor: help;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+  ::target-text {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+    color: var(--foreground);
+  }
+}
+
+/* ---------- 语义化字体比例尺（Role-based Type Scale） ---------- */
+@layer components {
+  .type-display {
+    font-size: clamp(2rem, 1.35rem + 2vw, 3rem);
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .type-page-title {
+    font-size: clamp(1.875rem, 1.45rem + 1.5vw, 2.625rem);
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .type-section-title {
+    font-size: clamp(1.5rem, 1.35rem + 0.5vw, 1.75rem);
+    line-height: 1.22;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .type-heading {
+    font-size: 1.125rem;
+    line-height: 1.32;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .type-lead {
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    font-weight: 400;
+    color: var(--secondary-foreground);
+    max-inline-size: 38rem;
+    text-wrap: pretty;
+  }
+  .type-caption {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+  .type-overline {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .container-page {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .container-page { padding-inline: 2rem; }
+  }
+
+  /* 首屏精密工程点阵与顶部微光氛围 */
+  .hero-ambient {
+    background-image:
+      radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
+      radial-gradient(color-mix(in srgb, var(--foreground) 9%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+    background-position: 0 0, 0 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.5rem;
+    padding-inline: 1rem;
+    border-radius: 0.625rem;
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    font-weight: 500;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+    transition:
+      background-color 180ms var(--ease-out),
+      border-color 180ms var(--ease-out),
+      color 180ms var(--ease-out),
+      transform 180ms var(--ease-spring),
+      box-shadow 180ms var(--ease-out);
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15), 0 2px 8px -2px rgb(0 0 0 / 0.2);
+  }
+  .btn-primary:hover {
+    background: color-mix(in srgb, var(--primary) 90%, var(--accent));
+    transform: translateY(-1px);
+  }
+  .btn-outline {
+    border-color: var(--border);
+    background: var(--card);
+    color: var(--foreground);
+  }
+  .btn-outline:hover {
+    background: var(--muted);
+    border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+    transform: translateY(-1px);
+  }
+  .btn-icon { width: 2.25rem; height: 2.25rem; padding: 0; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--card);
+    color: var(--secondary-foreground);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--secondary-foreground);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* 专属签名细节：等宽工程编号与规格铭牌 */
+  .spec-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .spec-index {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* 主标题同色系暖琥珀金属光泽（拒绝廉价跨色系彩虹渐变） */
+  .text-accent-shine {
+    background: linear-gradient(135deg, var(--grad-from) 0%, var(--accent) 55%, #f59e0b 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .text-gradient {
+    color: var(--accent);
+  }
+
+  /* 卡片与鼠标跟随聚光灯卡片（Spotlight Card） */
+  .card {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 1.125rem;
+    background: var(--card);
+    box-shadow: var(--card-shadow);
+    transition: border-color 220ms var(--ease-out), transform 260ms var(--ease-spring), box-shadow 260ms var(--ease-out);
+  }
+  .spotlight-card {
+    position: relative;
+    overflow: hidden;
+  }
+  .spotlight-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      420px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 65%
+    );
+    opacity: 0;
+    transition: opacity 300ms var(--ease-out);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .spotlight-card:hover::before {
+    opacity: 1;
+  }
+  .spotlight-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  }
+  .spotlight-card > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* ---------- 进入视口时的光学模糊渐显（只在有脚本时启用，定焦后释放合成层与原生卡片悬停） ---------- */
+@media (max-width: 639px) {
+  :root {
+    --reveal-blur: 4px;
+  }
+}
+:root.js [data-reveal]:not(.is-settled) {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(var(--reveal-blur));
+  will-change: opacity, transform, filter;
+  transition:
+    opacity 700ms var(--ease-reveal),
+    transform 700ms var(--ease-reveal),
+    filter 700ms var(--ease-reveal);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+:root.js [data-reveal="soft"]:not(.is-settled) {
+  transform: translateY(8px);
+  filter: blur(4px);
+}
+:root.js [data-reveal].is-in:not(.is-settled) {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* ---------- 正文排版（文章与作品详情） ---------- */
+.prose {
+  font-size: 1.0625rem;
+  line-height: 1.9;
+  max-inline-size: 48rem;
+  overflow-wrap: break-word;
+  text-align: start;
+}
+.prose > * + * { margin-top: 1.25em; }
+.prose h2 {
+  margin-top: 2.6em;
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 5.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.prose h3 {
+  margin-top: 2em;
+  scroll-margin-top: 5.5rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.prose h4 {
+  margin-top: 1.5em;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.prose h2 + *, .prose h3 + *, .prose h4 + * { margin-top: 0.9em; }
+.prose p, .prose li { color: color-mix(in srgb, var(--foreground) 86%, transparent); }
+.prose strong { color: var(--foreground); font-weight: 600; }
+.prose a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--grad-to) 60%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s;
+}
+.prose a:hover { text-decoration-color: var(--grad-to); }
+.prose ul, .prose ol { padding-left: 1.4em; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li + li { margin-top: 0.45em; }
+.prose li::marker { color: var(--muted-foreground); }
+.prose blockquote {
+  padding: 0.2em 0 0.2em 1.1em;
+  border-left: 3px solid color-mix(in srgb, var(--grad-to) 55%, transparent);
+  color: var(--muted-foreground);
+}
+.prose hr { margin-block: 2.5em; border: 0; border-top: 1px solid var(--border); }
+.prose img { border-radius: 1rem; border: 1px solid var(--border); }
+.prose figure { margin-block: 1.8em; }
+.prose figure img { width: 100%; height: auto; box-shadow: var(--card-shadow); }
+.prose figcaption {
+  margin-top: 0.65rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.prose :not(pre) > code {
+  padding: 0.15em 0.4em;
+  border-radius: 0.375rem;
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+.prose pre {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+/* 提示词/纯文本块自动换行，移动端和桌面端都不用横向拖拽阅读 */
+.prose pre[data-language="text"],
+.prose pre[data-language="plaintext"] {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+.prose .code-block-wrap {
+  position: relative;
+}
+.prose .code-block-wrap pre {
+  padding-top: 2.35rem;
+}
+.prose .code-copy-btn {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.65rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--background) 85%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--secondary-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+.prose .code-copy-btn:hover {
+  color: var(--foreground);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: var(--muted);
+}
+.prose .code-copy-btn[data-copied="true"] {
+  color: var(--positive);
+  border-color: color-mix(in srgb, var(--positive) 45%, transparent);
+}
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.prose th, .prose td {
+  padding: 0.55em 0.9em;
+  border: 1px solid var(--border);
+  text-align: start;
+}
+.prose th { background: var(--muted); font-weight: 600; white-space: nowrap; }
+
+/* 正文里嵌入的组件（如架构图、Callout、工作台）不套用正文的标题、列表与段落覆盖样式 */
+.prose .not-prose :is(h2, h3, h4) { margin-top: 0; padding-bottom: 0; border-bottom: 0; }
+.prose .not-prose :is(ul, ol) { list-style: none; padding-inline-start: 0; }
+.prose .not-prose li + li { margin-top: 0; }
+.prose .not-prose :is(p, li) { color: inherit; }
+
+/* Shiki 双主题：按当前主题取对应的一套颜色 */
+.astro-code, .astro-code span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+.dark .astro-code, .dark .astro-code span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+
+/* ---------- 减少动效 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  :root.js [data-reveal]:not(.is-settled) {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* ---------- 打印（把履历页存成 PDF） ---------- */
+@media print {
+  :root { --background: #fff; --foreground: #111; --muted-foreground: #444; --border: #ddd; --card-shadow: none; }
+  [data-no-print] { display: none !important; }
+  :root.js [data-reveal]:not(.is-settled) {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+  body { font-size: 11pt; }
+  a { text-decoration: none; }
+  .card { box-shadow: none; }
+}

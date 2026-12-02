@@ -1,0 +1,183 @@
+---
+import Icon from './Icon.astro';
+import PracticeDiagram from './PracticeDiagram.astro';
+import { governanceGroups, governancePractices } from '../data/governance';
+
+interface TextSegment {
+  text: string;
+  kind: 'plain' | 'bold' | 'underline';
+}
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const splitEmphasis = (
+  text: string,
+  emphasis?: { underline?: readonly string[]; bold?: readonly string[] },
+): TextSegment[] => {
+  const kindByPhrase = new Map<string, 'bold' | 'underline'>();
+  for (const phrase of emphasis?.bold ?? []) {
+    if (phrase) kindByPhrase.set(phrase, 'bold');
+  }
+  for (const phrase of emphasis?.underline ?? []) {
+    if (phrase) kindByPhrase.set(phrase, 'underline');
+  }
+
+  const phrases = [...kindByPhrase.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  if (phrases.length === 0) return [{ text, kind: 'plain' }];
+
+  const pattern = new RegExp(`(${phrases.join('|')})`, 'g');
+  return text
+    .split(pattern)
+    .filter(part => part.length > 0)
+    .map(part => ({ text: part, kind: kindByPhrase.get(part) ?? 'plain' }));
+};
+---
+
+<governance-practices id="governance-practices">
+  <details class="practice-disclosure">
+    <summary>
+      <h4>工程治理实践</h4>
+      <span class="practice-count">{governanceGroups.length} 个维度 · {governancePractices.length} 项实践</span>
+      <Icon name="chevron-down" class="fold-icon size-4" />
+    </summary>
+    <div class="practice-body">
+      <div class="practice-index" aria-label="治理实践索引" role="group">
+        {governanceGroups.map(group => (
+          <div class="practice-group" role="group" aria-label={group.title}>
+            <h5>{group.title}</h5>
+            {group.practices.map(practice => (
+              <a href={`#practice-${practice.key}`} class="practice-choice" data-practice={practice.key}
+                aria-controls={`practice-${practice.key}`}>
+                <span class="choice-dot" aria-hidden="true"></span>{practice.title}
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div class="practice-reader">
+        {governancePractices.map(practice => (
+          <article data-practice-detail={practice.key} id={`practice-${practice.key}`} tabindex="-1" aria-labelledby={`practice-heading-${practice.key}`}>
+            <div class="reading-copy">
+              <h5 id={`practice-heading-${practice.key}`}>{practice.title}</h5>
+              <p class="practice-design">
+                {splitEmphasis(practice.design, practice.emphasis).map(part =>
+                  part.kind === 'underline'
+                    ? <strong class="practice-hl">{part.text}</strong>
+                    : part.kind === 'bold'
+                      ? <strong class="practice-key">{part.text}</strong>
+                      : part.text,
+                )}
+              </p>
+              <dl>
+                <div>
+                  <dt>实现机制</dt>
+                  <dd>
+                    {splitEmphasis(practice.mechanism, practice.emphasis).map(part =>
+                      part.kind === 'underline'
+                        ? <strong class="practice-hl">{part.text}</strong>
+                        : part.kind === 'bold'
+                          ? <strong class="practice-key">{part.text}</strong>
+                          : part.text,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>治理目标</dt>
+                  <dd>
+                    {splitEmphasis(practice.goal, practice.emphasis).map(part =>
+                      part.kind === 'underline'
+                        ? <strong class="practice-hl">{part.text}</strong>
+                        : part.kind === 'bold'
+                          ? <strong class="practice-key">{part.text}</strong>
+                          : part.text,
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <PracticeDiagram practice={practice} />
+          </article>
+        ))}
+      </div>
+    </div>
+  </details>
+</governance-practices>
+
+<style>
+  governance-practices {
+    display: block;
+    margin-top: .7rem;
+    border-top: 1px solid var(--border);
+    --practice-ink: color-mix(in srgb, var(--accent) 76%, var(--foreground));
+    --practice-hl-line: color-mix(in srgb, var(--accent) 58%, var(--border));
+  }
+  :global(.dark) governance-practices {
+    --practice-hl-line: color-mix(in srgb, var(--accent) 65%, transparent);
+  }
+  governance-practices { scroll-margin-top: 1.15rem; }
+  :global(capability-explorer[data-view='overview']) governance-practices,
+  :global(.stack-panel[inert]) governance-practices { display: none; }
+  summary { display: flex; align-items: center; gap: .75rem; min-height: 3.6rem; padding-block: .75rem; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary h4 { font-size: 1.125rem; line-height: 1.35; font-weight: 600; letter-spacing: -.015em; }
+  .practice-count { font-size: .75rem; color: var(--secondary-foreground); }
+  summary :global(.fold-icon) { margin-left: auto; color: var(--secondary-foreground); transition: rotate 220ms var(--ease-out); }
+  details[open] summary :global(.fold-icon) { rotate: 180deg; }
+  @supports (interpolate-size: allow-keywords) {
+    details { interpolate-size: allow-keywords; }
+    details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 300ms var(--ease-out), opacity 210ms, content-visibility 300ms allow-discrete; }
+    details[open]::details-content { block-size: auto; opacity: 1; }
+  }
+  summary:focus-visible, .practice-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: .35rem; }
+  .practice-body { container-type: inline-size; }
+  .practice-index { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+  @container (min-width: 46rem) {
+    .practice-index { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  }
+  .practice-group { min-width: 0; }
+  .practice-group h5 { margin: 0 0 .45rem .45rem; color: var(--secondary-foreground); font-size: .78rem; font-weight: 600; }
+  .practice-choice { display: flex; align-items: center; width: 100%; min-height: 2.1rem; gap: .55rem; padding: .35rem .5rem; border-radius: .4rem; color: var(--foreground); font-size: .84rem; line-height: 1.45; transition: color 160ms, background-color 160ms; }
+  .choice-dot { width: .36rem; height: .36rem; border: 1px solid currentColor; border-radius: 50%; color: var(--secondary-foreground); flex: none; }
+  .practice-choice[aria-current] { color: var(--practice-ink); font-weight: 600; }
+  .practice-choice[aria-current] .choice-dot { background: currentColor; color: var(--practice-ink); }
+  .practice-index::before { content: ''; pointer-events: none; position: absolute; inset: 0 auto auto 0; z-index: -1; border-radius: .4rem; width: var(--pick-width, 0px); height: var(--pick-height, 0px); transform: translate(var(--pick-x, 0px), var(--pick-y, 0px)); background: var(--accent-soft); }
+  .practice-index[data-moving]::before { transition: transform 200ms var(--ease-out), width 200ms var(--ease-out), height 200ms var(--ease-out); }
+  @media (hover: hover) {
+    summary:hover h4, .practice-choice:hover { color: var(--practice-ink); }
+    .practice-choice:not([aria-current]):hover { background: var(--muted); }
+  }
+  .practice-reader { margin-top: 1.05rem; border: 1px solid var(--border); border-radius: .7rem; background: color-mix(in srgb, var(--muted) 38%, var(--card)); }
+  .practice-reader article { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(11rem,1fr); align-items: center; gap: 1rem; min-width: 0; padding: clamp(.85rem,1.4vw,1.35rem); scroll-margin-top: 6rem; }
+  governance-practices[data-ready] .practice-reader { display: grid; }
+  governance-practices[data-ready] article { grid-area: 1/1; }
+  governance-practices[data-ready] article[inert] { visibility: hidden; }
+  .reading-copy h5 { font-size: 1.025rem; line-height: 1.4; font-weight: 600; color: var(--foreground); }
+  .practice-design { margin: .4rem 0 .8rem; font-size: .875rem; line-height: 1.7; color: color-mix(in srgb, var(--foreground) 80%, var(--secondary-foreground)); }
+  dl { display: grid; gap: .42rem; font-size: .8125rem; line-height: 1.65; }
+  dl div { display: grid; grid-template-columns: 4.2em 1fr; gap: .65rem; }
+  dt { color: color-mix(in srgb, var(--practice-ink) 42%, var(--foreground)); font-weight: 600; }
+  dd { color: color-mix(in srgb, var(--foreground) 86%, var(--secondary-foreground)); }
+  .practice-key { font-weight: 650; color: var(--foreground); }
+  .practice-hl {
+    font-weight: 650;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--practice-hl-line);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    text-decoration-skip-ink: auto;
+  }
+  @media (min-width: 48rem) and (max-width: 65rem) {
+    .practice-index { gap: .3rem; }
+    .practice-reader article { grid-template-columns: minmax(0,1fr) minmax(8rem,.6fr); }
+  }
+  @media (max-width: 47.999rem) {
+    governance-practices[data-mobile-folded] .practice-reader { display: none; }
+    .practice-index { gap: .85rem .45rem; }
+    .practice-group h5 { width: 100%; margin: .2rem 0 .25rem .4rem; }
+    .practice-choice { min-height: 2.5rem; gap: .35rem; padding-inline: .4rem; }
+    .practice-reader article { grid-template-columns: 1fr; gap: .85rem; }
+    .practice-reader :global(svg) { max-width: 15rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { details::details-content { transition: none !important; } }
+</style>

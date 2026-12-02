@@ -1,0 +1,59 @@
+---
+/** My CFO Agent 的五层架构图，用页面元素绘制，随主题变色。数据来自项目 README 的架构表 */
+const layers = [
+  { no: '①', name: '移动端采集层', duty: '在账单页截图，HTTPS 直传', parts: ['iOS 快捷指令「记一笔」'] },
+  { no: '②', name: '接入层', duty: '统一域名、HTTPS、上传体积限制', parts: ['Caddy', 'Nginx 反向代理'] },
+  {
+    no: '③',
+    name: '服务端处理层',
+    duty: '账户与会话、按用户绑定账本、截图队列、图像预处理、可插拔 OCR 与规则入库',
+    parts: [
+      'accounts.py',
+      'tenancy.py',
+      'capture_queue.py',
+      'ocr_providers.py',
+      'Pillow',
+      'RapidOCR / ONNX Runtime',
+      'macOS Vision',
+      '阿里云 OCR',
+      'bill_store.py',
+    ],
+  },
+  {
+    no: '④',
+    name: '数据与智能层',
+    duty: '账户库、每人一个账本（证据 + 结构化交易）、LLM 对话',
+    parts: ['platform.sqlite', 'tenants/<id>/data/cfo.sqlite', 'DeepSeek'],
+  },
+  { no: '⑤', name: '展示层', duty: '财务大脑页面、账户与连接 iPhone', parts: ['React 19', 'Vite'] },
+];
+---
+
+<figure class="not-prose my-8">
+  <ol class="grid gap-0">
+    {
+      layers.map((layer, index) => (
+        <li class="relative">
+          {index > 0 && (
+            <span class="mx-auto block h-5 w-px bg-gradient-to-b from-grad-from to-grad-to" aria-hidden="true" />
+          )}
+          <div class="card grid gap-3 rounded-2xl p-4 sm:grid-cols-[13rem_1fr] sm:items-center sm:p-5">
+            <div>
+              <p class="flex items-center gap-2 font-semibold">
+                <span class="text-gradient text-lg">{layer.no}</span>
+                {layer.name}
+              </p>
+              <p class="mt-0.5 text-sm text-muted-foreground">{layer.duty}</p>
+            </div>
+            <ul class="flex flex-wrap gap-2">
+              {layer.parts.map((part) => (
+                <li class="chip font-mono text-xs">{part}</li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <figcaption class="mt-3 text-center text-sm text-muted-foreground">系统架构：一笔账单自上而下经过的五层</figcaption>
+</figure>

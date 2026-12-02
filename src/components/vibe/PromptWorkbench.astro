@@ -1,0 +1,308 @@
+---
+interface PromptItem {
+  id: string;
+  tab: string;
+  title: string;
+  tip: string;
+  pills?: string[];
+  prompt: string;
+}
+
+const PROMPTS: PromptItem[] = [
+  {
+    id: 'mvp',
+    tab: '01 雏形规划',
+    title: 'Plan 模式梳理网站结构与 MVP 边界',
+    tip: '开局第一条提示词：先按住不让 AI 写代码，把页面模块和技术路线聊透，再配合 design-taste-frontend / frontend-design 生成初版。',
+    pills: ['核心页面与模块', '模块信息承载', '前端技术栈', 'MVP 必做项', '后续迭代项'],
+    prompt: `我想做一个 [项目类型/网站类型] 网站，目标用户是 [目标用户]，核心目的是 [网站目标]。
+
+请你先用 Plan 模式帮我梳理：
+1. 这个网站应该包含哪些核心页面和模块；
+2. 每个模块应该承载什么信息；
+3. 推荐的前端技术栈；
+4. 初版 MVP 应该先实现哪些功能；
+5. 哪些功能可以后续迭代。
+
+先不要急着写代码，先和我讨论整体结构和实现路径。`,
+  },
+  {
+    id: 'style',
+    tab: '02 风格校准',
+    title: '参考图 / 目标网站视觉风格校准',
+    tip: '附上你喜欢的参考截图，或者直接把目标网站 URL 给大模型，让它用 design-dna 拆解排版与交互结构。',
+    pills: ['页面布局', '字体气质', '色彩和留白', '动效节奏', '图片与卡片处理'],
+    prompt: `我希望这个网站整体更像 [高端设计师作品集 / 创意机构官网 / SaaS 官网 / AI 产品官网]。
+
+请根据我提供的参考图（或目标网站地址），重点分析：
+1. 页面布局；
+2. 字体气质；
+3. 色彩和留白；
+4. 动效节奏；
+5. 图片和卡片的处理方式。
+
+然后基于当前项目代码，帮我调整视觉方向，但不要破坏现有功能。`,
+  },
+  {
+    id: 'motion',
+    tab: '03 动效调优',
+    title: '细节打磨与作品集级动效调优',
+    tip: '一定要在静态视觉稳定后再执行；重点是节奏放慢、缓动丝滑，千万别要廉价弹跳。',
+    pills: ['Opening Animation', '遮罩揭开', 'Stagger 依次入场', 'Image Reveal / Parallax', 'GSAP + ScrollTrigger'],
+    prompt: `我想要更像高端设计师作品集 / 创意机构官网的动效，不要普通淡入。
+
+首屏需要有完整 opening animation，标题要有强视觉进场，比如遮罩揭开、位移、压缩后归位。
+滚动到每个模块时，英文大标题先大幅进场，卡片再依次 stagger 出现，图片要有 reveal 或轻微 parallax。
+
+整体动效可以夸张一点，但要高级：
+- 节奏慢一些；
+- 缓动丝滑；
+- 不要廉价弹跳；
+- 不要影响性能。
+
+可以使用 GSAP + ScrollTrigger。`,
+  },
+  {
+    id: 'perf',
+    tab: '04 性能审查',
+    title: '不改变视觉效果的全链路性能优化',
+    tip: '上线前必跑一次，重点排查大图片、WebGL 动态背景、高频滚动监听与多余依赖。',
+    pills: ['视频和图片体积', 'WebGL 动态背景', '滚动监听', 'GSAP 动画', '首屏加载', '移动端性能', '打包体积'],
+    prompt: `请帮我审查当前网站性能，重点检查：
+
+1. 视频和图片体积；
+2. WebGL 动态背景；
+3. 滚动监听；
+4. GSAP 动画；
+5. 首屏加载；
+6. 移动端性能；
+7. 打包体积；
+8. 是否存在不必要的依赖。
+
+如果发现问题，请直接给出优化方案，并在不改变视觉效果的前提下帮我优化代码。`,
+  },
+  {
+    id: 'blueprint',
+    tab: '05 项目蓝皮书',
+    title: '项目说明文档 / 蓝皮书生成（以 CFO 项目为例）',
+    tip: '按「功能简介 + 目的阐述 + 实现路径 + 使用说明」展开，需要画架构图时可让 AI 调用 fireworks-tech-graph。',
+    pills: [
+      '1.项目简介',
+      '2.需求背景',
+      '3.需求目标',
+      '4.核心功能',
+      '5.使用流程',
+      '6.技术选型',
+      '7.系统架构',
+      '8.数据流转',
+      '9.详细设计',
+      '10.部署方式',
+      '11.后续规划',
+    ],
+    prompt: `目前我的个人 CFO 项目，用 iPhone 快捷指令捕获账单截图，用 Mac 本地 OCR 和规则解析生成结构化账本，再通过 Web 财务大脑和 DeepSeek 对话，把日常消费流水转化为可追溯、可分析、可提问的个人现金流系统。
+
+你先阅读一下代码，理解这个项目，然后帮我补写一份完整的项目说明文档。
+
+文档需要包括：
+1. 需求背景；
+2. 需求目标；
+3. 完整功能点；
+4. 具体实现路径；
+5. 技术选型；
+6. 详细设计；
+7. 使用方式；
+8. 适合向他人介绍的项目亮点。
+
+要求：
+- 内容简明扼要；
+- 不要有太多 AI 味；
+- 必要时可以加入流程图、交互图和架构图；
+- 如果需要绘图，可以使用 fireworks-tech-graph 这个 Skill；
+- 不要先急着写，先和我讨论整体脉络，并阐述你的想法。`,
+  },
+  {
+    id: 'eval',
+    tab: '06 开源前评估',
+    title: '以开源运营者视角做全方位体检与排优',
+    tip: '在把仓库设为 Public 之前跑一遍，既能排查隐私和密钥泄露，也能找到最值得补齐的传播亮点。',
+    pills: ['高 Star 传播点', 'UI/交互提升', '清理私人文件与密钥', 'Demo 与截图', '快速上手结构', 'License & Roadmap'],
+    prompt: `目前我想把这个项目在 GitHub 上开源。
+
+请站在一个开源项目运营者的角度，帮我评估：
+1. 如果想让它变成一个好用、高 Star、容易传播的项目，目前还需要优化哪些地方；
+2. 界面和交互设计还有哪些可以提升；
+3. 哪些私人文件、密钥、测试数据需要删除；
+4. README、文档、示例、截图、Demo 应该如何补充；
+5. 项目结构是否适合他人快速上手；
+6. 是否需要增加部署教程、贡献指南、License、Roadmap。
+
+请做一次全方位检查，并给出优先级排序。`,
+  },
+  {
+    id: 'readme',
+    tab: '07 高赞 README',
+    title: '30 秒抓人眼球的高赞 GitHub README 编写',
+    tip: '好 README 能直接决定项目的 Star 转化率，核心是前 30 秒讲清价值、配好截图/Demo 并让别人一键跑起来。',
+    pills: [
+      '1.标题与一句话介绍',
+      '2.截图或 Demo',
+      '3.核心特性',
+      '4.使用场景',
+      '5.技术栈',
+      '6.快速开始',
+      '7.配置说明',
+      '8.部署方式',
+      '9.项目结构',
+      '10.Roadmap',
+      '11.License',
+    ],
+    prompt: `请帮我以一个高赞 GitHub 项目的风格，编写一篇 README.md。
+
+目标是：
+- 快速说明这个项目是什么；
+- 让读者 30 秒内理解它的价值；
+- 展示核心功能和亮点；
+- 提高收藏、转发和 Star 的意愿；
+- 让开发者可以快速部署和使用。
+
+README 需要包括：
+1. 项目标题和一句话介绍；
+2. 项目截图或 Demo；
+3. 核心特性；
+4. 使用场景；
+5. 技术栈；
+6. 快速开始；
+7. 配置说明；
+8. 部署方式；
+9. 项目结构；
+10. Roadmap；
+11. License。
+
+语言要自然、有感染力，不要像 AI 模板文案。`,
+  },
+];
+---
+
+<section class="not-prose my-8" data-prompt-workbench>
+  <div class="card overflow-hidden rounded-2xl">
+    <!-- 顶部切换栏 -->
+    <div
+      class="flex flex-wrap gap-1.5 border-b bg-muted/40 p-2"
+      role="tablist"
+      aria-label="提示词模板分类"
+    >
+      {
+        PROMPTS.map((item, idx) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            aria-controls={`prompt-panel-${item.id}`}
+            id={`prompt-tab-${item.id}`}
+            data-wb-tab={item.id}
+            class="shrink-0 cursor-pointer rounded-xl px-3 py-2 font-mono text-xs font-medium text-muted-foreground transition-all hover:text-foreground aria-selected:bg-background aria-selected:text-foreground aria-selected:shadow-xs"
+          >
+            {item.tab}
+          </button>
+        ))
+      }
+    </div>
+
+    <!-- 面板内容 -->
+    {
+      PROMPTS.map((item, idx) => (
+        <div
+          id={`prompt-panel-${item.id}`}
+          role="tabpanel"
+          aria-labelledby={`prompt-tab-${item.id}`}
+          data-wb-panel={item.id}
+          hidden={idx !== 0}
+          class="p-5 sm:p-6"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h4 class="text-base font-semibold text-foreground">{item.title}</h4>
+              <p class="mt-1 text-xs leading-relaxed text-muted-foreground">{item.tip}</p>
+            </div>
+            <button
+              type="button"
+              data-wb-copy
+              class="btn btn-outline h-8 cursor-pointer rounded-lg px-3 text-xs"
+            >
+              复制此提示词
+            </button>
+          </div>
+
+          {item.pills && (
+            <div class="mt-3.5 flex flex-wrap items-center gap-1.5">
+              <span class="mr-1 text-[0.7rem] font-medium text-muted-foreground">涵盖模块：</span>
+              {item.pills.map((pill) => (
+                <span class="tag font-mono text-[0.7rem]">{pill}</span>
+              ))}
+            </div>
+          )}
+
+          <pre
+            data-wb-source
+            class="mt-4 overflow-x-auto rounded-xl border bg-muted/35 p-4 font-sans text-[0.9rem] leading-[1.75] whitespace-pre-wrap break-words text-foreground/90"
+          >{item.prompt}</pre>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  const bindWorkbenches = () => {
+    document.querySelectorAll<HTMLElement>('[data-prompt-workbench]').forEach((wb) => {
+      if (wb.dataset.bound === 'true') return;
+      wb.dataset.bound = 'true';
+
+      const tabs = [...wb.querySelectorAll<HTMLButtonElement>('[data-wb-tab]')];
+      const panels = [...wb.querySelectorAll<HTMLElement>('[data-wb-panel]')];
+
+      const activate = (id: string) => {
+        tabs.forEach((t) => {
+          t.setAttribute('aria-selected', String(t.dataset.wbTab === id));
+        });
+        panels.forEach((p) => {
+          p.hidden = p.dataset.wbPanel !== id;
+        });
+      };
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => {
+          if (tab.dataset.wbTab) activate(tab.dataset.wbTab);
+        });
+        tab.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          const next = e.key === 'ArrowRight' ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+          tabs[next]?.focus();
+          if (tabs[next]?.dataset.wbTab) activate(tabs[next].dataset.wbTab!);
+        });
+      });
+
+      panels.forEach((panel) => {
+        const copyBtn = panel.querySelector<HTMLButtonElement>('[data-wb-copy]');
+        const source = panel.querySelector<HTMLElement>('[data-wb-source]');
+        if (!copyBtn || !source) return;
+        let timer = 0;
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(source.innerText.trim());
+            copyBtn.textContent = '✓ 已复制';
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+              copyBtn.textContent = '复制此提示词';
+            }, 1800);
+          } catch {
+            copyBtn.textContent = '请手动复制';
+          }
+        });
+      });
+    });
+  };
+
+  document.addEventListener('astro:page-load', bindWorkbenches);
+</script>

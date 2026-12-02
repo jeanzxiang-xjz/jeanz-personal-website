@@ -1,0 +1,47 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../data/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="relative z-[1] mt-8 border-t py-8 text-xs text-muted-foreground" data-no-print>
+  <div class="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <p class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
+      <span>© {year} {site.handle} · {site.cnName}</span>
+      {
+        site.icp && (
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" class="hover:text-foreground">
+            {site.icp}
+          </a>
+        )
+      }
+    </p>
+    <ul class="flex items-center gap-1">
+      {
+        site.socials.map((social) => (
+          <li>
+            <a
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={social.label}
+              class="grid size-8 place-items-center rounded-lg transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Icon name={social.icon} class={social.icon === 'xiaohongshu' ? 'h-3 w-6' : 'size-4'} />
+            </a>
+          </li>
+        ))
+      }
+      <li>
+        <a
+          href="/rss.xml"
+          aria-label="RSS 订阅"
+          class="grid size-8 place-items-center rounded-lg transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Icon name="rss" class="size-4" />
+        </a>
+      </li>
+    </ul>
+  </div>
+</footer>

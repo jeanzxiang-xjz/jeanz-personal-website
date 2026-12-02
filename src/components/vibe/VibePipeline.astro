@@ -1,0 +1,100 @@
+---
+const stages = [
+  {
+    no: '01',
+    name: '需求定界',
+    mode: 'Plan 模式',
+    doText: '先对齐目标用户、核心价值、页面模块、MVP 边界与维护成本，先讨论结构再动代码。',
+    dontText: '忌一上来直接让 AI 生成完整项目，方向偏离后返工成本极高。',
+    tools: ['Plan Mode', '主 Session Brief'],
+  },
+  {
+    no: '02',
+    name: '骨架雏形',
+    mode: 'MVP 预览',
+    doText: '快速跑出可运行、可预览的初版，优先验证信息架构、首屏吸引力和模块叙事顺序。',
+    dontText: '忌在雏形期死磕像素细节，先确认骨架与技术栈可扩展性。',
+    tools: ['frontend-design', 'React + Vite', 'Next.js'],
+  },
+  {
+    no: '03',
+    name: '审美锚定',
+    mode: '参考校准',
+    doText: '提供参考图或目标站点 URL，让模型拆解排版节奏、字体气质、留白比例与配色层级。',
+    dontText: '忌只给“高级、极简、科技感”等抽象词，AI 对模糊形容词的发挥极不稳定。',
+    tools: ['design-dna', '单一 Style Skill'],
+  },
+  {
+    no: '04',
+    name: '局部手术',
+    mode: '截图 Diff',
+    doText: '按「截图 → 圈选区域 → 指出问题 → 明确预期」四步逐屏收敛，精确定位局部缺陷。',
+    dontText: '忌笼统地让模型“再优化一下”，容易破坏已调好的其它模块。',
+    tools: ['截图圈选', '局部重构'],
+  },
+  {
+    no: '05',
+    name: '质感与动效',
+    mode: '克制增强',
+    doText: '在视觉稳定后引入首屏揭幕、滚动触发、图片 Reveal、视差或 Stagger 入场，讲究节奏与缓动。',
+    dontText: '忌页面未定型就堆砌复杂特效，或滥用廉价弹跳拖慢首屏。',
+    tools: ['GSAP', 'ScrollTrigger', 'Three.js'],
+  },
+  {
+    no: '06',
+    name: '开源与上线',
+    mode: '验收传播',
+    doText: '排查密钥与环境变量泄露，审查移动端与首屏性能，补齐高信息密度 README 与项目蓝皮书。',
+    dontText: '忌带私人配置或 .env 裸奔开源，或因平淡的 README 埋没项目价值。',
+    tools: ['Playwright', 'Cloudflare / Vercel', 'GitHub'],
+  },
+];
+---
+
+<figure class="not-prose my-8">
+  <ol class="grid gap-0">
+    {
+      stages.map((stage, index) => (
+        <li class="relative">
+          {index > 0 && (
+            <span class="mx-auto block h-4 w-px bg-gradient-to-b from-grad-from to-grad-to opacity-60" aria-hidden="true" />
+          )}
+          <div class="card grid gap-3.5 rounded-2xl p-4 sm:grid-cols-[10.5rem_1fr] sm:items-start sm:p-5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-gradient font-mono text-base font-bold">{stage.no}</span>
+                <span class="font-semibold text-foreground">{stage.name}</span>
+              </div>
+              <span class="mt-1 inline-block rounded-md bg-muted px-2 py-0.5 font-mono text-[0.7rem] text-muted-foreground">
+                {stage.mode}
+              </span>
+            </div>
+
+            <div class="grid gap-2 text-sm">
+              <p class="leading-relaxed text-foreground/90">
+                <span class="mr-1.5 inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[0.7rem] font-semibold text-emerald-600 dark:text-emerald-400">
+                  DO
+                </span>
+                {stage.doText}
+              </p>
+              <p class="leading-relaxed text-muted-foreground">
+                <span class="mr-1.5 inline-block rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[0.7rem] font-semibold text-rose-600 dark:text-rose-400">
+                  AVOID
+                </span>
+                {stage.dontText}
+              </p>
+              <ul class="mt-1 flex flex-wrap gap-1.5">
+                {stage.tools.map((tool) => (
+                  <li class="chip py-0.5 px-2.5 font-mono text-[0.72rem] text-muted-foreground">{tool}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <figcaption class="mt-3 text-center text-sm text-muted-foreground">
+    图 1：Vibe Coding 网站搭建的六步收敛闭环（动作、避坑与工具映射）
+  </figcaption>
+</figure>

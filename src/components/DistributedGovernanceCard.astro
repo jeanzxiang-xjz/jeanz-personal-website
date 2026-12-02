@@ -1,0 +1,672 @@
+---
+import CapabilityCaption from './CapabilityCaption.astro';
+/**
+ * 首页「个人能力架构」卡片 02.a：分布式治理动态拓扑卡片
+ * 表达 Gateway → Service 1/2/3 → Message Bus / Data Layer 的三层高可用治理拓扑，
+ * 采用与全站统一的暖琥珀光泽质感、正交圆角光束与单节点链路聚焦交互。
+ */
+const uid = Math.random().toString(36).slice(2, 7);
+
+const gradUpId = `dist-beam-up-${uid}`;
+const gradDownId = `dist-beam-down-${uid}`;
+const glowFilterId = `dist-beam-glow-${uid}`;
+
+const services = [
+  {
+    id: 'svc-0',
+    upPath: 'up-0',
+    downPath: 'down-0',
+    name: 'Service',
+    tip: '服务注册 · 服务发现',
+    tipAlign: 'dist-tip-left',
+    upDelay: '0s',
+    downDelay: '0.82s',
+  },
+  {
+    id: 'svc-1',
+    upPath: 'up-1',
+    downPath: 'down-1',
+    name: 'Service',
+    tip: '负载均衡 · 降级隔离',
+    tipAlign: 'dist-tip-center',
+    upDelay: '0.32s',
+    downDelay: '1.14s',
+  },
+  {
+    id: 'svc-2',
+    upPath: 'up-2',
+    downPath: 'down-2',
+    name: 'Service',
+    tip: '链路追踪 · 灰度染色',
+    tipAlign: 'dist-tip-right',
+    upDelay: '0.64s',
+    downDelay: '1.46s',
+  },
+] as const;
+
+const fallbackUpPaths = [
+  'M 200,44 L 200,52 Q 200,60 192,60 L 72,60 Q 64,60 64,68 L 64,76',
+  'M 200,44 L 200,76',
+  'M 200,44 L 200,52 Q 200,60 208,60 L 328,60 Q 336,60 336,68 L 336,76',
+] as const;
+
+const fallbackDownPaths = [
+  'M 64,116 L 64,144',
+  'M 200,116 L 200,144',
+  'M 336,116 L 336,144',
+] as const;
+---
+
+<article
+  class="card spotlight-card dist-gov-card group relative flex min-w-0 flex-col justify-between overflow-hidden p-4 xl:p-[1.125rem]"
+  data-reveal
+>
+  <CapabilityCaption capability="distributed" />
+
+  <!-- 顶部工程编号眉标 -->
+  <div class="relative z-20 flex items-center justify-between">
+    <span class="spec-label whitespace-nowrap text-[11px]"><span class="spec-index">02.a</span> / Distributed Systems</span>
+  </div>
+
+  <!-- 中部三层分布式拓扑画布 -->
+  <div
+    class="dist-stage relative mx-auto my-2 flex min-h-[176px] w-full max-w-[340px] flex-col items-center justify-center gap-7 px-0.5 py-2"
+    data-dist-stage
+  >
+    <!-- 动态测量节点位置的正交总线 SVG 与流动光束 -->
+    <svg
+      class="pointer-events-none absolute inset-0 size-full overflow-visible"
+      viewBox="0 0 400 192"
+      fill="none"
+      aria-hidden="true"
+      data-dist-svg
+    >
+      <defs>
+        <linearGradient id={gradUpId} data-dist-grad="up" gradientUnits="userSpaceOnUse" x1="200" y1="44" x2="200" y2="76">
+          <stop offset="0%" stop-color="var(--dist-beam-start)" stop-opacity="0.25" />
+          <stop offset="55%" stop-color="var(--dist-beam-mid)" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="var(--dist-beam-tip)" stop-opacity="1" />
+        </linearGradient>
+
+        <linearGradient id={gradDownId} data-dist-grad="down" gradientUnits="userSpaceOnUse" x1="200" y1="116" x2="200" y2="144">
+          <stop offset="0%" stop-color="var(--dist-beam-start)" stop-opacity="0.3" />
+          <stop offset="55%" stop-color="var(--dist-beam-mid)" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="var(--dist-beam-tip)" stop-opacity="1" />
+        </linearGradient>
+
+        <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="2.4" />
+        </filter>
+      </defs>
+
+      <!-- 静态工程细轨 -->
+      {
+        services.map((svc, i) => (
+          <path class="dist-track" data-dist-track={svc.upPath} d={fallbackUpPaths[i]} />
+        ))
+      }
+      {
+        services.map((svc, i) => (
+          <path class="dist-track" data-dist-track={svc.downPath} d={fallbackDownPaths[i]} />
+        ))
+      }
+
+      <!-- 柔光辉光脉冲层 -->
+      {
+        services.map((svc, i) => (
+          <path
+            class="dist-beam-glow"
+            data-dist-glow={svc.upPath}
+            d={fallbackUpPaths[i]}
+            pathLength="100"
+            stroke={`url(#${gradUpId})`}
+            filter={`url(#${glowFilterId})`}
+            style={`animation-delay: ${svc.upDelay}`}
+          />
+        ))
+      }
+      {
+        services.map((svc, i) => (
+          <path
+            class="dist-beam-glow"
+            data-dist-glow={svc.downPath}
+            d={fallbackDownPaths[i]}
+            pathLength="100"
+            stroke={`url(#${gradDownId})`}
+            filter={`url(#${glowFilterId})`}
+            style={`animation-delay: ${svc.downDelay}`}
+          />
+        ))
+      }
+
+      <!-- 清晰主光束层 -->
+      {
+        services.map((svc, i) => (
+          <path
+            class="dist-beam"
+            data-dist-beam={svc.upPath}
+            d={fallbackUpPaths[i]}
+            pathLength="100"
+            stroke={`url(#${gradUpId})`}
+            style={`animation-delay: ${svc.upDelay}`}
+          />
+        ))
+      }
+      {
+        services.map((svc, i) => (
+          <path
+            class="dist-beam"
+            data-dist-beam={svc.downPath}
+            d={fallbackDownPaths[i]}
+            pathLength="100"
+            stroke={`url(#${gradDownId})`}
+            style={`animation-delay: ${svc.downDelay}`}
+          />
+        ))
+      }
+    </svg>
+
+    <!-- 第一层：统一接入网关 -->
+    <div class="relative z-10 flex w-full justify-center">
+      <div
+        class="dist-node dist-node-gateway inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5"
+        data-dist-node="gateway"
+        tabindex="0"
+        role="img"
+        aria-label="Gateway：路由鉴权与动态限流"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0 text-secondary-foreground" aria-hidden="true">
+          <path d="M4 7h11a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h11" />
+          <path d="m17 16 3 3-3 3" />
+        </svg>
+        <span class="font-mono text-[11px] font-semibold tracking-tight text-foreground">Gateway</span>
+        <span class="dist-tip dist-tip-gateway" aria-hidden="true">路由鉴权 · 动态限流</span>
+      </div>
+    </div>
+
+    <!-- 第二层：三列分布式微服务集群 -->
+    <div class="relative z-10 grid w-full grid-cols-3 gap-1.5">
+      {
+        services.map((svc) => (
+          <div
+            class="dist-node dist-node-service flex min-w-0 items-center justify-center rounded-lg px-1 py-1.5"
+            data-dist-node={svc.id}
+            tabindex="0"
+            role="img"
+            aria-label={`${svc.name}：${svc.tip}`}
+          >
+            <span class="whitespace-nowrap font-mono text-[10.5px] font-medium tracking-tight">
+              {svc.name}
+            </span>
+            <span class:list={['dist-tip dist-tip-top', svc.tipAlign]} aria-hidden="true">
+              {svc.tip}
+            </span>
+          </div>
+        ))
+      }
+    </div>
+
+    <!-- 第三层：消息总线与数据底座 -->
+    <div class="relative z-10 w-full">
+      <div
+        class="dist-node dist-node-bus flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2"
+        data-dist-node="bus"
+        tabindex="0"
+        role="img"
+        aria-label="Message Bus / Data Layer：RocketMQ、Kafka、Redis 与 MySQL"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0 text-muted-foreground" aria-hidden="true">
+          <ellipse cx="12" cy="5.5" rx="8" ry="2.75" />
+          <path d="M4 5.5v6.2c0 1.5 3.6 2.75 8 2.75s8-1.25 8-2.75V5.5" />
+          <path d="M4 11.7v6.3c0 1.5 3.6 2.75 8 2.75s8-1.25 8-2.75v-6.3" />
+        </svg>
+        <span class="truncate font-mono text-[10.5px] font-medium text-secondary-foreground">
+          Message Bus / Data Layer
+        </span>
+        <span class="dist-tip dist-tip-top dist-tip-center" aria-hidden="true">
+          RocketMQ / Kafka · Redis · MySQL
+        </span>
+      </div>
+    </div>
+  </div>
+
+</article>
+
+<style>
+  /* ---------- 双主题光泽卡片本体 ---------- */
+  .dist-gov-card {
+    --dist-track: rgb(20 20 19 / 0.13);
+    --dist-beam-start: #f59e0b;
+    --dist-beam-mid: #d95d22;
+    --dist-beam-tip: #fb923c;
+
+    background:
+      radial-gradient(circle at 50% 34%, rgb(217 93 34 / 0.09), transparent 58%),
+      linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, #faf8f4, var(--accent) var(--cap-tint, 0%)) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.96),
+      inset 0 -24px 64px -24px rgb(217 93 34 / 0.09),
+      0 1px 2px rgb(20 20 19 / 0.04),
+      0 12px 28px -6px rgb(20 20 19 / 0.07);
+  }
+
+  :global(.dark) .dist-gov-card {
+    --dist-track: rgb(255 255 255 / 0.14);
+    --dist-beam-start: #ea580c;
+    --dist-beam-mid: #f97316;
+    --dist-beam-tip: #fff7ed;
+
+    background:
+      radial-gradient(circle at 50% 34%, rgb(249 115 22 / 0.16), transparent 58%),
+      linear-gradient(180deg, #17171b 0%, color-mix(in srgb, #111114, var(--accent) var(--cap-tint, 0%)) 100%);
+    border-color: rgb(255 255 255 / 0.11);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.11),
+      inset 0 -24px 80px -20px rgb(255 255 255 / 0.12),
+      0 14px 36px -10px rgb(0 0 0 / 0.65);
+  }
+
+  .dist-stage {
+    transform-origin: center 45%;
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dist-gov-card:hover .dist-stage {
+      transform: scale(1.015);
+    }
+  }
+
+  /* ---------- 拓扑节点样式 ---------- */
+  .dist-node {
+    position: relative;
+    cursor: default;
+    transition:
+      transform 220ms var(--ease-spring),
+      border-color 220ms var(--ease-out),
+      box-shadow 220ms var(--ease-out),
+      background-color 220ms var(--ease-out);
+  }
+
+  .dist-node-gateway,
+  .dist-node-bus {
+    border: 1px solid rgb(20 20 19 / 0.12);
+    background: linear-gradient(180deg, #ffffff 0%, #f5f2eb 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.96),
+      0 4px 12px -4px rgb(20 20 19 / 0.08);
+  }
+
+  :global(.dark) .dist-node-gateway,
+  :global(.dark) .dist-node-bus {
+    border-color: rgb(255 255 255 / 0.12);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.07) 0%, rgb(255 255 255 / 0.025) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 8px 18px -6px rgb(0 0 0 / 0.55);
+  }
+
+  .dist-node-service {
+    border: 1px solid rgb(217 93 34 / 0.34);
+    background: linear-gradient(180deg, rgb(255 251 247 / 0.96) 0%, rgb(253 242 232 / 0.92) 100%);
+    color: #9a3412;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.92),
+      0 4px 14px -4px rgb(217 93 34 / 0.12);
+  }
+
+  :global(.dark) .dist-node-service {
+    border-color: rgb(249 115 22 / 0.38);
+    background: linear-gradient(180deg, rgb(249 115 22 / 0.11) 0%, rgb(249 115 22 / 0.045) 100%);
+    color: #fed7aa;
+    box-shadow:
+      inset 0 1px 0 rgb(255 237 213 / 0.1),
+      0 8px 20px -8px rgb(0 0 0 / 0.65);
+  }
+
+  .dist-node:hover,
+  .dist-node:focus-visible {
+    z-index: 30;
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 68%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.8),
+      0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent),
+      0 10px 22px -6px rgb(20 20 19 / 0.18);
+  }
+
+  :global(.dark) .dist-node:hover,
+  :global(.dark) .dist-node:focus-visible {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent),
+      0 12px 24px -6px rgb(0 0 0 / 0.72);
+  }
+
+  .dist-node:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* ---------- 悬停/聚焦磨砂微标签 ---------- */
+  .dist-tip {
+    pointer-events: none;
+    position: absolute;
+    z-index: 40;
+    white-space: nowrap;
+    border-radius: 0.4375rem;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    backdrop-filter: blur(8px);
+    padding: 0.16rem 0.38rem;
+    font-family: var(--font-mono);
+    font-size: 0.65625rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--foreground);
+    box-shadow: 0 6px 16px -4px rgb(0 0 0 / 0.18);
+    opacity: 0;
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-spring);
+  }
+
+  .dist-tip-top {
+    bottom: calc(100% + 0.3rem);
+  }
+
+  .dist-tip-center {
+    left: 50%;
+    transform: translate(-50%, 4px);
+  }
+
+  .dist-tip-left {
+    left: 0;
+    transform: translateY(4px);
+  }
+
+  .dist-tip-right {
+    right: 0;
+    transform: translateY(4px);
+  }
+
+  /* Gateway 标签统一置于节点正下方通道内，适配 4 列紧凑宽度且不遮挡眉标 */
+  .dist-tip-gateway {
+    top: calc(100% + 0.25rem);
+    left: 50%;
+    transform: translate(-50%, -4px);
+  }
+
+  .dist-node:hover .dist-tip-center,
+  .dist-node:focus-visible .dist-tip-center {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .dist-node:hover .dist-tip-left,
+  .dist-node:focus-visible .dist-tip-left,
+  .dist-node:hover .dist-tip-right,
+  .dist-node:focus-visible .dist-tip-right {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .dist-node:hover .dist-tip-gateway,
+  .dist-node:focus-visible .dist-tip-gateway {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* ---------- SVG 正交轨道与流动光束 ---------- */
+  .dist-track {
+    stroke: var(--dist-track);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition:
+      opacity 200ms var(--ease-out),
+      stroke 200ms var(--ease-out),
+      stroke-width 200ms var(--ease-out);
+  }
+
+  .dist-beam {
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 28 200;
+    stroke-dashoffset: 28;
+    opacity: 0;
+    animation: dist-beam-travel 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .dist-beam-glow {
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 28 200;
+    stroke-dashoffset: 28;
+    opacity: 0;
+    animation: dist-beam-glow-travel 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  /* 单节点链路高亮追踪 */
+  .dist-stage[data-active-node] .dist-track {
+    opacity: 0.24;
+  }
+
+  .dist-stage[data-active-node='gateway'] .dist-track[data-dist-track^='up-'],
+  .dist-stage[data-active-node='bus'] .dist-track[data-dist-track^='down-'],
+  .dist-stage[data-active-node='svc-0'] .dist-track[data-dist-track$='-0'],
+  .dist-stage[data-active-node='svc-1'] .dist-track[data-dist-track$='-1'],
+  .dist-stage[data-active-node='svc-2'] .dist-track[data-dist-track$='-2'] {
+    opacity: 1;
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  /* ---------- 光束关键帧 ---------- */
+  @keyframes dist-beam-travel {
+    0% {
+      stroke-dashoffset: 28;
+      opacity: 0;
+    }
+    8% {
+      opacity: 1;
+    }
+    38% {
+      opacity: 1;
+    }
+    46%,
+    100% {
+      stroke-dashoffset: -102;
+      opacity: 0;
+    }
+  }
+
+  @keyframes dist-beam-glow-travel {
+    0% {
+      stroke-dashoffset: 28;
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.16;
+    }
+    38% {
+      opacity: 0.16;
+    }
+    46%,
+    100% {
+      stroke-dashoffset: -102;
+      opacity: 0;
+    }
+  }
+
+  :global(.dark) .dist-beam-glow {
+    animation-name: dist-beam-glow-dark-travel;
+  }
+
+  @keyframes dist-beam-glow-dark-travel {
+    0% {
+      stroke-dashoffset: 28;
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.42;
+    }
+    38% {
+      opacity: 0.42;
+    }
+    46%,
+    100% {
+      stroke-dashoffset: -102;
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dist-beam,
+    .dist-beam-glow {
+      display: none;
+      animation: none;
+    }
+    .dist-track {
+      stroke: color-mix(in srgb, var(--accent) 34%, var(--dist-track));
+    }
+  }
+</style>
+
+<script>
+  const win = window as unknown as {
+    __distCleanups?: Array<() => void>;
+    __distBound?: boolean;
+  };
+
+  const cleanupDist = () => {
+    win.__distCleanups?.forEach((fn) => fn());
+    win.__distCleanups = [];
+  };
+
+  const initDist = () => {
+    cleanupDist();
+    const stages = document.querySelectorAll<HTMLElement>('[data-dist-stage]');
+    if (stages.length === 0) return;
+
+    stages.forEach((stage) => {
+      const svg = stage.querySelector<SVGSVGElement>('[data-dist-svg]');
+      const gatewayEl = stage.querySelector<HTMLElement>('[data-dist-node="gateway"]');
+      const busEl = stage.querySelector<HTMLElement>('[data-dist-node="bus"]');
+      const svcEls = [0, 1, 2]
+        .map((i) => stage.querySelector<HTMLElement>(`[data-dist-node="svc-${i}"]`))
+        .filter((el): el is HTMLElement => el !== null);
+
+      if (!svg || !gatewayEl || !busEl || svcEls.length !== 3) return;
+
+      const gradUp = svg.querySelector<SVGLinearGradientElement>('[data-dist-grad="up"]');
+      const gradDown = svg.querySelector<SVGLinearGradientElement>('[data-dist-grad="down"]');
+
+      const setPathD = (key: string, d: string) => {
+        svg
+          .querySelectorAll<SVGPathElement>(
+            `[data-dist-track="${key}"], [data-dist-glow="${key}"], [data-dist-beam="${key}"]`,
+          )
+          .forEach((p) => p.setAttribute('d', d));
+      };
+
+      const buildElbowPath = (x1: number, y1: number, x2: number, y2: number) => {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        if (Math.abs(dx) < 2) {
+          return `M ${x1.toFixed(1)},${y1.toFixed(1)} L ${x2.toFixed(1)},${y2.toFixed(1)}`;
+        }
+        const midY = y1 + dy / 2;
+        const sign = Math.sign(dx);
+        const r = Math.max(2, Math.min(8, Math.abs(dx) / 2, Math.abs(dy) / 3));
+        return [
+          `M ${x1.toFixed(1)},${y1.toFixed(1)}`,
+          `L ${x1.toFixed(1)},${(midY - r).toFixed(1)}`,
+          `Q ${x1.toFixed(1)},${midY.toFixed(1)} ${(x1 + sign * r).toFixed(1)},${midY.toFixed(1)}`,
+          `L ${(x2 - sign * r).toFixed(1)},${midY.toFixed(1)}`,
+          `Q ${x2.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${(midY + r).toFixed(1)}`,
+          `L ${x2.toFixed(1)},${y2.toFixed(1)}`,
+        ].join(' ');
+      };
+
+      const syncPaths = () => {
+        const sRect = stage.getBoundingClientRect();
+        if (sRect.width === 0 || sRect.height === 0) return;
+
+        svg.setAttribute('viewBox', `0 0 ${sRect.width.toFixed(1)} ${sRect.height.toFixed(1)}`);
+
+        const anchorsOf = (el: HTMLElement) => {
+          const r = el.getBoundingClientRect();
+          return {
+            cx: r.left - sRect.left + r.width / 2,
+            top: r.top - sRect.top,
+            bottom: r.bottom - sRect.top,
+          };
+        };
+
+        const gw = anchorsOf(gatewayEl);
+        const bus = anchorsOf(busEl);
+        const svcs = svcEls.map(anchorsOf);
+
+        if (gradUp && svcs[0]) {
+          gradUp.setAttribute('x1', gw.cx.toFixed(1));
+          gradUp.setAttribute('y1', gw.bottom.toFixed(1));
+          gradUp.setAttribute('x2', gw.cx.toFixed(1));
+          gradUp.setAttribute('y2', svcs[0].top.toFixed(1));
+        }
+
+        if (gradDown && svcs[0]) {
+          gradDown.setAttribute('x1', gw.cx.toFixed(1));
+          gradDown.setAttribute('y1', svcs[0].bottom.toFixed(1));
+          gradDown.setAttribute('x2', gw.cx.toFixed(1));
+          gradDown.setAttribute('y2', bus.top.toFixed(1));
+        }
+
+        svcs.forEach((svc, i) => {
+          setPathD(`up-${i}`, buildElbowPath(gw.cx, gw.bottom, svc.cx, svc.top));
+          setPathD(`down-${i}`, `M ${svc.cx.toFixed(1)},${svc.bottom.toFixed(1)} L ${svc.cx.toFixed(1)},${bus.top.toFixed(1)}`);
+        });
+      };
+
+      const ac = new AbortController();
+      const nodes = stage.querySelectorAll<HTMLElement>('[data-dist-node]');
+
+      nodes.forEach((node) => {
+        const key = node.dataset.distNode;
+        if (!key) return;
+        const activate = () => {
+          stage.dataset.activeNode = key;
+        };
+        const deactivate = () => {
+          if (stage.dataset.activeNode === key) {
+            delete stage.dataset.activeNode;
+          }
+        };
+        node.addEventListener('pointerenter', activate, { signal: ac.signal });
+        node.addEventListener('focus', activate, { signal: ac.signal });
+        node.addEventListener('pointerleave', deactivate, { signal: ac.signal });
+        node.addEventListener('blur', deactivate, { signal: ac.signal });
+      });
+
+      syncPaths();
+      const rafId = requestAnimationFrame(syncPaths);
+      const ro = new ResizeObserver(syncPaths);
+      ro.observe(stage);
+
+      win.__distCleanups?.push(() => {
+        ac.abort();
+        cancelAnimationFrame(rafId);
+        ro.disconnect();
+      });
+    });
+  };
+
+  if (!win.__distBound) {
+    win.__distBound = true;
+    document.addEventListener('astro:page-load', initDist);
+    document.addEventListener('astro:before-swap', cleanupDist);
+  }
+  initDist();
+</script>

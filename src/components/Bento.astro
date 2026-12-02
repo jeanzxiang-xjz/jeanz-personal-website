@@ -1,0 +1,81 @@
+---
+import DistributedGovernanceCard from './DistributedGovernanceCard.astro';
+import AgentOrchestrationCard from './AgentOrchestrationCard.astro';
+import ModernWebCard from './ModernWebCard.astro';
+import CloudInfraCard from './CloudInfraCard.astro';
+import SectionHeading from './SectionHeading.astro';
+---
+
+<section id="capabilities" class="container-page pt-12 pb-6 sm:pt-16 sm:pb-8" aria-label="个人能力架构">
+  <SectionHeading
+    spec="02 / CAPABILITY ARCHITECTURE"
+    title="个人能力架构"
+    description="从分布式架构经验，延伸至 AI 智能体、现代 Web 与自主交付"
+  />
+
+  <div class="cap-grid grid grid-cols-1 gap-4">
+    <DistributedGovernanceCard />
+    <AgentOrchestrationCard />
+    <ModernWebCard />
+    <CloudInfraCard />
+  </div>
+</section>
+
+<style>
+  #capabilities {
+    --cap-ink: color-mix(in srgb, var(--accent) 72%, var(--foreground));
+  }
+  #capabilities :global(article) {
+    cursor: pointer;
+    padding-bottom: 0.75rem;
+  }
+  #capabilities :global(article:not([data-reveal])),
+  #capabilities :global(article.is-settled) {
+    transition: border-color 200ms var(--ease-out), scale 100ms var(--ease-out);
+  }
+  #capabilities :global([role='img']) { cursor: inherit; }
+  #capabilities :global(article::after) {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    margin: auto;
+    width: 2.5rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0;
+    scale: 0.4 1;
+    transition: opacity 200ms, scale 200ms var(--ease-out);
+  }
+  #capabilities :global(article:has(.cap-link[aria-current])) {
+    --cap-tint: 3%;
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  }
+  #capabilities :global(article:has(.cap-link[aria-current])::after) { opacity: 1; scale: 1; }
+  #capabilities :global(article:has(.cap-link:focus-visible)) {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  @media (hover: hover) {
+    #capabilities :global(article:hover) {
+      border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+    }
+    #capabilities :global(article::before) {
+      background: radial-gradient(360px circle at var(--mouse-x) var(--mouse-y),
+        color-mix(in srgb, var(--web-accent, var(--orbit-hud-accent, var(--accent))) 12%, transparent), transparent 68%);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #capabilities :global(article:active:not(:has(button:active, [role='button']:active))) { scale: 0.985; }
+  }
+  @media (min-width: 640px) {
+    .cap-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1120px) {
+    .cap-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

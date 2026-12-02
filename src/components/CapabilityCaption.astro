@@ -1,0 +1,61 @@
+---
+import Icon from './Icon.astro';
+import { skillGroups, type CapabilityId } from '../data/site';
+import { governancePractices } from '../data/governance';
+
+interface Props { capability: CapabilityId }
+const { capability } = Astro.props;
+const captions = {
+  distributed: ['分布式治理', '从服务网关到消息总线，用高可用的思想搭建分布式系统。'],
+  ai: ['AI 智能体工程', '制定好任务计划，用 Orca 编排多个编码智能体并行开发。'],
+  web: ['现代 VibeCoding 全栈', '用 React 与 TypeScript 构建现代化的交互界面与数据视图。'],
+  infrastructure: ['云基建与运维', '用 OpenClaw 充当运维，编排云主机、反向代理与自动化部署。'],
+} satisfies Record<CapabilityId, [string, string]>;
+const [title, description] = captions[capability];
+const count = skillGroups.find(g => g.key === capability)?.items.length ?? 0;
+const tally = capability === 'distributed' ? `${count} 项技术 · ${governancePractices.length} 项实践` : `${count} 项技术栈`;
+---
+
+<div class="cap-caption">
+  <h3 class="text-base font-semibold leading-[1.32] tracking-[-0.01em]">{title}</h3>
+  <p class="mt-1.5 mb-2.5 text-[0.8125rem] leading-[1.55] text-secondary-foreground">{description}</p>
+  <a class="cap-link" data-capability={capability} href={`#stack-${capability}`}
+    aria-label={`探索${title}技术栈，${tally}`}>
+    <span class="tabular-nums text-muted-foreground">{tally}</span>
+    <span class="cap-action">探索技术栈 <Icon name="arrow-right" class="cap-arrow size-3.5 rotate-90" /></span>
+  </a>
+</div>
+
+<style>
+  .cap-caption {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding-top: 0.25rem;
+    z-index: 2;
+  }
+  .cap-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+    padding-top: 0.625rem;
+    color: var(--secondary-foreground);
+    font-size: 0.78125rem;
+    line-height: 1.5;
+  }
+  .cap-action { display: inline-flex; align-items: center; gap: 0.375rem; transition: color 180ms; }
+  .cap-action :global(svg) { transition: translate 180ms var(--ease-out); }
+  .cap-link[aria-current], .cap-link:focus-visible { outline: none; }
+  .cap-link[aria-current] .cap-action, .cap-link:focus-visible .cap-action { color: var(--cap-ink); }
+  @media (hover: hover) {
+    :global(#capabilities article:hover) .cap-action { color: var(--cap-ink); }
+    :global(#capabilities article:hover) .cap-action :global(svg) { translate: 0 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cap-action :global(svg) { translate: none !important; }
+  }
+</style>
