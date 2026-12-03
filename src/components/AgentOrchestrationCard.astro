@@ -154,6 +154,7 @@ const fallbackBranchPaths = [
     <!-- 中列：Orca 核心编排中枢 -->
     <div class="relative z-10 flex items-center justify-center">
       <div class="orch-node orch-node-hub size-12" data-node="orca" tabindex="0" role="img" aria-label="Orca 编排中心">
+        <span class="orch-hub-ring" data-orch-hub-ring aria-hidden="true"></span>
         <svg
           viewBox="0 0 318.60232 202.66667"
           fill="none"
@@ -408,8 +409,7 @@ const fallbackBranchPaths = [
       0 4px 12px rgb(20 20 19 / 0.1);
   }
 
-  .orch-node-hub::before {
-    content: "";
+  .orch-hub-ring {
     position: absolute;
     inset: -5px;
     border-radius: 9999px;
@@ -417,7 +417,8 @@ const fallbackBranchPaths = [
     background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 45%, transparent 72%);
     pointer-events: none;
     z-index: -1;
-    animation: orch-hub-pulse 3.4s ease-in-out infinite;
+    transform: scale(0.96);
+    opacity: 0.45;
   }
 
   :global(.dark) .orch-node-hub {
@@ -575,30 +576,13 @@ const fallbackBranchPaths = [
     }
   }
 
-  /* ---------- 动画关键帧 ---------- */
-  @keyframes orch-hub-pulse {
-    0%,
-    100% {
-      transform: scale(0.96);
-      opacity: 0.45;
-    }
-    28% {
-      transform: scale(1.08);
-      opacity: 0.95;
-    }
-    56% {
-      transform: scale(0.96);
-      opacity: 0.45;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .orch-glow-layer,
     .orch-beam-layer {
       display: none;
     }
-    .orch-node-hub::before {
-      animation: none;
+    .orch-hub-ring {
+      transform: none;
       opacity: 0.55;
     }
     .orch-track {
@@ -614,11 +598,13 @@ const fallbackBranchPaths = [
     __capFlowOrigin?: CSSNumberish | null;
   };
 
-  // 与第一张「分布式治理」卡片共享 3.4s 主周期、0.72s 第二拍齐射点与原版果敢曲线
-  const CYCLE_MS = 3400;
+  // 与第一张「分布式治理」卡片共享 4.8s 接力总周期：第一张播完（1.50s 没入底层）后间隔 ~0.34s，
+  // 第二张卡片从 User 优雅接力启动，单段 1.496s 行程与 0.72s 两拍节奏完全保持不变
+  const CYCLE_MS = 4800;
   const CYCLE_SEC = CYCLE_MS / 1000;
-  const BEAT_TWO_SEC = 0.72;
-  const TRAVEL_SEC = CYCLE_SEC * 0.44;
+  const CARD_START_SEC = 1.5;
+  const BEAT_TWO_DELAY_SEC = 0.72;
+  const TRAVEL_SEC = 1.496;
   const SNAP_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
   const cleanupOrch = () => {
@@ -737,16 +723,41 @@ const fallbackBranchPaths = [
         }
         const cycleOrigin = win.__capFlowOrigin;
 
-        // 第一拍（0.00s）：沿用原版 28% 光带与 1.50s 果敢曲线直入 Orca
-        const mainComet = mainLen * 0.28;
-        animateSegment(mainBeam, mainLen, mainComet, 0, TRAVEL_SEC, cycleOrigin);
-        animateSegment(mainGlow, mainLen, mainComet, 0, TRAVEL_SEC, cycleOrigin);
+        const beatOneStart = CARD_START_SEC;
+        const beatTwoStart = CARD_START_SEC + BEAT_TWO_DELAY_SEC;
 
-        // 第二拍（0.72s）：与第一张卡片完全同拍，四条支路同时果敢射向 4 个 Agent
+        // Orca 中枢光环呼吸与第二张卡片接力起拍严格锁频（到访 Orca 时呼应亮起，第一张播放期间保持沉静）
+        const hubRing = stage.querySelector<HTMLElement>('[data-orch-hub-ring]');
+        if (hubRing && typeof hubRing.animate === 'function') {
+          const startOff = CARD_START_SEC / CYCLE_SEC;
+          const peakOff = (CARD_START_SEC + 0.95) / CYCLE_SEC;
+          const settleOff = (CARD_START_SEC + 1.9) / CYCLE_SEC;
+          const ringAnim = hubRing.animate(
+            [
+              { offset: 0, transform: 'scale(0.96)', opacity: 0.45 },
+              { offset: startOff, transform: 'scale(0.96)', opacity: 0.45, easing: 'ease-in-out' },
+              { offset: peakOff, transform: 'scale(1.08)', opacity: 0.95, easing: 'ease-in-out' },
+              { offset: settleOff, transform: 'scale(0.96)', opacity: 0.45 },
+              { offset: 1, transform: 'scale(0.96)', opacity: 0.45 },
+            ],
+            { duration: CYCLE_MS, iterations: Infinity },
+          );
+          if (cycleOrigin !== null) {
+            ringAnim.startTime = cycleOrigin;
+          }
+          runningAnims.push(ringAnim);
+        }
+
+        // 接力第一拍（1.50s 起步，1.84s 从 User 射出）：沿用 28% 光带与 1.496s 果敢曲线直入 Orca
+        const mainComet = mainLen * 0.28;
+        animateSegment(mainBeam, mainLen, mainComet, beatOneStart, beatOneStart + TRAVEL_SEC, cycleOrigin);
+        animateSegment(mainGlow, mainLen, mainComet, beatOneStart, beatOneStart + TRAVEL_SEC, cycleOrigin);
+
+        // 接力第二拍（2.22s 起步）：四条支路同时果敢射向 4 个 Agent
         for (const b of branches) {
           const comet = b.len * 0.28;
-          animateSegment(b.beam, b.len, comet, BEAT_TWO_SEC, BEAT_TWO_SEC + TRAVEL_SEC, cycleOrigin);
-          animateSegment(b.glow, b.len, comet, BEAT_TWO_SEC, BEAT_TWO_SEC + TRAVEL_SEC, cycleOrigin);
+          animateSegment(b.beam, b.len, comet, beatTwoStart, beatTwoStart + TRAVEL_SEC, cycleOrigin);
+          animateSegment(b.glow, b.len, comet, beatTwoStart, beatTwoStart + TRAVEL_SEC, cycleOrigin);
         }
       };
 

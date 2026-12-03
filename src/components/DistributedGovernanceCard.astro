@@ -532,11 +532,13 @@ const fallbackDownPaths = [
     __capFlowOrigin?: CSSNumberish | null;
   };
 
-  // 与第二张「智能体编排」卡片 1:1 对齐：3.4s 主周期、0.00s 第一拍、0.72s 第二拍、同曲线同速率
-  const CYCLE_MS = 3400;
+  // 与第二张「智能体编排」卡片共享 4.8s 接力总周期：先播第一张（0.00s），播完间隔 0.34s 后接力第二张（1.50s）
+  // 单段行程保持 1.496s、两拍间隔保持 0.72s，速率与果敢曲线完全不变
+  const CYCLE_MS = 4800;
   const CYCLE_SEC = CYCLE_MS / 1000;
-  const BEAT_TWO_SEC = 0.72;
-  const TRAVEL_SEC = CYCLE_SEC * 0.44;
+  const CARD_START_SEC = 0;
+  const BEAT_TWO_DELAY_SEC = 0.72;
+  const TRAVEL_SEC = 1.496;
   const SNAP_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
   const cleanupDist = () => {
@@ -676,14 +678,17 @@ const fallbackDownPaths = [
           const downLen = downBeam.getTotalLength();
           if (upLen <= 0 || downLen <= 0) continue;
 
-          // 与第二张卡片完全一致：28% 光带比例、0.00s 第一拍、0.72s 第二拍、1.50s 行程
+          // 接力第一棒（0.00s 第一拍，0.72s 第二拍），单段行程与第二张卡片完全一致
+          const beatOneStart = CARD_START_SEC;
+          const beatTwoStart = CARD_START_SEC + BEAT_TWO_DELAY_SEC;
+
           const upComet = upLen * 0.28;
-          animateSegment(upBeam, upLen, upComet, 0, TRAVEL_SEC, cycleOrigin);
-          animateSegment(upGlow, upLen, upComet, 0, TRAVEL_SEC, cycleOrigin);
+          animateSegment(upBeam, upLen, upComet, beatOneStart, beatOneStart + TRAVEL_SEC, cycleOrigin);
+          animateSegment(upGlow, upLen, upComet, beatOneStart, beatOneStart + TRAVEL_SEC, cycleOrigin);
 
           const downComet = downLen * 0.28;
-          animateSegment(downBeam, downLen, downComet, BEAT_TWO_SEC, BEAT_TWO_SEC + TRAVEL_SEC, cycleOrigin);
-          animateSegment(downGlow, downLen, downComet, BEAT_TWO_SEC, BEAT_TWO_SEC + TRAVEL_SEC, cycleOrigin);
+          animateSegment(downBeam, downLen, downComet, beatTwoStart, beatTwoStart + TRAVEL_SEC, cycleOrigin);
+          animateSegment(downGlow, downLen, downComet, beatTwoStart, beatTwoStart + TRAVEL_SEC, cycleOrigin);
         }
       };
 
