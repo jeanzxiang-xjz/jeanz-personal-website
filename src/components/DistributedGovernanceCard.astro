@@ -10,6 +10,7 @@ const uid = Math.random().toString(36).slice(2, 7);
 const gradUpId = `dist-beam-up-${uid}`;
 const gradDownId = `dist-beam-down-${uid}`;
 const glowFilterId = `dist-beam-glow-${uid}`;
+const nodeMaskId = `dist-node-mask-${uid}`;
 
 const services = [
   {
@@ -19,8 +20,6 @@ const services = [
     name: 'Service',
     tip: '服务注册 · 服务发现',
     tipAlign: 'dist-tip-left',
-    upDelay: '0s',
-    downDelay: '0.82s',
   },
   {
     id: 'svc-1',
@@ -29,8 +28,6 @@ const services = [
     name: 'Service',
     tip: '负载均衡 · 降级隔离',
     tipAlign: 'dist-tip-center',
-    upDelay: '0.32s',
-    downDelay: '1.14s',
   },
   {
     id: 'svc-2',
@@ -39,21 +36,19 @@ const services = [
     name: 'Service',
     tip: '链路追踪 · 灰度染色',
     tipAlign: 'dist-tip-right',
-    upDelay: '0.64s',
-    downDelay: '1.46s',
   },
 ] as const;
 
 const fallbackUpPaths = [
-  'M 200,44 L 200,52 Q 200,60 192,60 L 72,60 Q 64,60 64,68 L 64,76',
-  'M 200,44 L 200,76',
-  'M 200,44 L 200,52 Q 200,60 208,60 L 328,60 Q 336,60 336,68 L 336,76',
+  'M 200,29 L 200,52 Q 200,60 192,60 L 72,60 Q 64,60 64,68 L 64,92',
+  'M 200,29 L 200,92',
+  'M 200,29 L 200,52 Q 200,60 208,60 L 328,60 Q 336,60 336,68 L 336,92',
 ] as const;
 
 const fallbackDownPaths = [
-  'M 64,116 L 64,144',
-  'M 200,116 L 200,144',
-  'M 336,116 L 336,144',
+  'M 64,92 L 64,161',
+  'M 200,92 L 200,161',
+  'M 336,92 L 336,161',
 ] as const;
 ---
 
@@ -82,14 +77,14 @@ const fallbackDownPaths = [
       data-dist-svg
     >
       <defs>
-        <linearGradient id={gradUpId} data-dist-grad="up" gradientUnits="userSpaceOnUse" x1="200" y1="44" x2="200" y2="76">
-          <stop offset="0%" stop-color="var(--dist-beam-start)" stop-opacity="0.25" />
+        <linearGradient id={gradUpId} data-dist-grad="up" gradientUnits="userSpaceOnUse" x1="200" y1="29" x2="200" y2="92">
+          <stop offset="0%" stop-color="var(--dist-beam-start)" stop-opacity="0.2" />
           <stop offset="55%" stop-color="var(--dist-beam-mid)" stop-opacity="0.95" />
           <stop offset="100%" stop-color="var(--dist-beam-tip)" stop-opacity="1" />
         </linearGradient>
 
-        <linearGradient id={gradDownId} data-dist-grad="down" gradientUnits="userSpaceOnUse" x1="200" y1="116" x2="200" y2="144">
-          <stop offset="0%" stop-color="var(--dist-beam-start)" stop-opacity="0.3" />
+        <linearGradient id={gradDownId} data-dist-grad="down" gradientUnits="userSpaceOnUse" x1="200" y1="92" x2="200" y2="161">
+          <stop offset="0%" stop-color="var(--dist-beam-start)" stop-opacity="0.35" />
           <stop offset="55%" stop-color="var(--dist-beam-mid)" stop-opacity="0.95" />
           <stop offset="100%" stop-color="var(--dist-beam-tip)" stop-opacity="1" />
         </linearGradient>
@@ -97,73 +92,100 @@ const fallbackDownPaths = [
         <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
           <feGaussianBlur stdDeviation="2.4" />
         </filter>
+
+        <!-- 遮罩挖空节点内部，让路径按节点圆心到圆心自然起止，同时杜绝光束穿透暗色半透明节点 -->
+        <mask id={nodeMaskId} data-dist-mask maskUnits="userSpaceOnUse" x="-40" y="-40" width="480" height="280">
+          <rect data-dist-mask-bg x="-40" y="-40" width="480" height="280" fill="#ffffff" />
+          <rect data-dist-mask-node="gateway" x="150" y="14" width="100" height="30" rx="8" ry="8" fill="#000000" />
+          {
+            services.map((svc, i) => (
+              <rect
+                data-dist-mask-node={svc.id}
+                x={4 + i * 136}
+                y="76"
+                width="120"
+                height="32"
+                rx="8"
+                ry="8"
+                fill="#000000"
+              />
+            ))
+          }
+          <rect data-dist-mask-node="bus" x="4" y="144" width="392" height="34" rx="8" ry="8" fill="#000000" />
+        </mask>
       </defs>
 
-      <!-- 静态工程细轨 -->
-      {
-        services.map((svc, i) => (
-          <path class="dist-track" data-dist-track={svc.upPath} d={fallbackUpPaths[i]} />
-        ))
-      }
-      {
-        services.map((svc, i) => (
-          <path class="dist-track" data-dist-track={svc.downPath} d={fallbackDownPaths[i]} />
-        ))
-      }
+      <g mask={`url(#${nodeMaskId})`}>
+        <!-- 静态工程细轨 -->
+        {
+          services.map((svc, i) => (
+            <path class="dist-track" data-dist-track={svc.upPath} d={fallbackUpPaths[i]} />
+          ))
+        }
+        {
+          services.map((svc, i) => (
+            <path class="dist-track" data-dist-track={svc.downPath} d={fallbackDownPaths[i]} />
+          ))
+        }
 
-      <!-- 柔光辉光脉冲层 -->
-      {
-        services.map((svc, i) => (
-          <path
-            class="dist-beam-glow"
-            data-dist-glow={svc.upPath}
-            d={fallbackUpPaths[i]}
-            pathLength="100"
-            stroke={`url(#${gradUpId})`}
-            filter={`url(#${glowFilterId})`}
-            style={`animation-delay: ${svc.upDelay}`}
-          />
-        ))
-      }
-      {
-        services.map((svc, i) => (
-          <path
-            class="dist-beam-glow"
-            data-dist-glow={svc.downPath}
-            d={fallbackDownPaths[i]}
-            pathLength="100"
-            stroke={`url(#${gradDownId})`}
-            filter={`url(#${glowFilterId})`}
-            style={`animation-delay: ${svc.downDelay}`}
-          />
-        ))
-      }
+        <!-- 柔光辉光脉冲层（由外层组控制双主题不透明度，切换主题不中断动画） -->
+        <g class="dist-glow-layer">
+          {
+            services.map((svc, i) => (
+              <g class="dist-beam-group" data-dist-group={svc.upPath}>
+                <path
+                  class="dist-beam-glow"
+                  data-dist-glow={svc.upPath}
+                  d={fallbackUpPaths[i]}
+                  stroke={`url(#${gradUpId})`}
+                  filter={`url(#${glowFilterId})`}
+                />
+              </g>
+            ))
+          }
+          {
+            services.map((svc, i) => (
+              <g class="dist-beam-group" data-dist-group={svc.downPath}>
+                <path
+                  class="dist-beam-glow"
+                  data-dist-glow={svc.downPath}
+                  d={fallbackDownPaths[i]}
+                  stroke={`url(#${gradDownId})`}
+                  filter={`url(#${glowFilterId})`}
+                />
+              </g>
+            ))
+          }
+        </g>
 
-      <!-- 清晰主光束层 -->
-      {
-        services.map((svc, i) => (
-          <path
-            class="dist-beam"
-            data-dist-beam={svc.upPath}
-            d={fallbackUpPaths[i]}
-            pathLength="100"
-            stroke={`url(#${gradUpId})`}
-            style={`animation-delay: ${svc.upDelay}`}
-          />
-        ))
-      }
-      {
-        services.map((svc, i) => (
-          <path
-            class="dist-beam"
-            data-dist-beam={svc.downPath}
-            d={fallbackDownPaths[i]}
-            pathLength="100"
-            stroke={`url(#${gradDownId})`}
-            style={`animation-delay: ${svc.downDelay}`}
-          />
-        ))
-      }
+        <!-- 清晰主光束层 -->
+        <g class="dist-beam-layer">
+          {
+            services.map((svc, i) => (
+              <g class="dist-beam-group" data-dist-group={svc.upPath}>
+                <path
+                  class="dist-beam"
+                  data-dist-beam={svc.upPath}
+                  d={fallbackUpPaths[i]}
+                  stroke={`url(#${gradUpId})`}
+                />
+              </g>
+            ))
+          }
+          {
+            services.map((svc, i) => (
+              <g class="dist-beam-group" data-dist-group={svc.downPath}>
+                <path
+                  class="dist-beam"
+                  data-dist-beam={svc.downPath}
+                  d={fallbackDownPaths[i]}
+                  stroke={`url(#${gradDownId})`}
+                />
+              </g>
+            ))
+          }
+        </g>
+      </g>
     </svg>
 
     <!-- 第一层：统一接入网关 -->
@@ -175,9 +197,18 @@ const fallbackDownPaths = [
         role="img"
         aria-label="Gateway：路由鉴权与动态限流"
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0 text-secondary-foreground" aria-hidden="true">
-          <path d="M4 7h11a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h11" />
-          <path d="m17 16 3 3-3 3" />
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-3.5 shrink-0 text-secondary-foreground"
+          aria-hidden="true"
+        >
+          <path d="M9.76 3.07Q12 2.2 14.24 3.07L17.92 4.5Q20.25 5.4 20.25 7.9V12.1C20.25 15.9 17.7 18.2 13.8 20.55Q12 21.6 10.2 20.55C6.3 18.2 3.75 15.9 3.75 12.1V7.9Q3.75 5.4 6.08 4.5Z" />
+          <path d="M9.1 12.1 11.1 14.1 15.2 10" />
         </svg>
         <span class="font-mono text-[11px] font-semibold tracking-tight text-foreground">Gateway</span>
         <span class="dist-tip dist-tip-gateway" aria-hidden="true">路由鉴权 · 动态限流</span>
@@ -215,12 +246,12 @@ const fallbackDownPaths = [
         role="img"
         aria-label="Message Bus / Data Layer：RocketMQ、Kafka、Redis 与 MySQL"
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-3 shrink-0 text-muted-foreground" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5 shrink-0 text-secondary-foreground" aria-hidden="true">
           <ellipse cx="12" cy="5.5" rx="8" ry="2.75" />
           <path d="M4 5.5v6.2c0 1.5 3.6 2.75 8 2.75s8-1.25 8-2.75V5.5" />
           <path d="M4 11.7v6.3c0 1.5 3.6 2.75 8 2.75s8-1.25 8-2.75v-6.3" />
         </svg>
-        <span class="truncate font-mono text-[10.5px] font-medium text-secondary-foreground">
+        <span class="truncate font-mono text-[11px] font-semibold tracking-tight text-foreground">
           Message Bus / Data Layer
         </span>
         <span class="dist-tip dist-tip-top dist-tip-center" aria-hidden="true">
@@ -429,29 +460,40 @@ const fallbackDownPaths = [
       stroke-width 200ms var(--ease-out);
   }
 
+  .dist-glow-layer {
+    opacity: 0.16;
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  :global(.dark) .dist-glow-layer {
+    opacity: 0.42;
+  }
+
+  .dist-beam-group {
+    transition: opacity 200ms var(--ease-out);
+  }
+
   .dist-beam {
     stroke-width: 1.85;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-dasharray: 28 200;
-    stroke-dashoffset: 28;
     opacity: 0;
-    animation: dist-beam-travel 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .dist-beam-glow {
     stroke-width: 4.5;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-dasharray: 28 200;
-    stroke-dashoffset: 28;
     opacity: 0;
-    animation: dist-beam-glow-travel 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   /* 单节点链路高亮追踪 */
   .dist-stage[data-active-node] .dist-track {
     opacity: 0.24;
+  }
+
+  .dist-stage[data-active-node] .dist-beam-group {
+    opacity: 0.22;
   }
 
   .dist-stage[data-active-node='gateway'] .dist-track[data-dist-track^='up-'],
@@ -464,70 +506,18 @@ const fallbackDownPaths = [
     stroke-width: 2;
   }
 
-  /* ---------- 光束关键帧 ---------- */
-  @keyframes dist-beam-travel {
-    0% {
-      stroke-dashoffset: 28;
-      opacity: 0;
-    }
-    8% {
-      opacity: 1;
-    }
-    38% {
-      opacity: 1;
-    }
-    46%,
-    100% {
-      stroke-dashoffset: -102;
-      opacity: 0;
-    }
-  }
-
-  @keyframes dist-beam-glow-travel {
-    0% {
-      stroke-dashoffset: 28;
-      opacity: 0;
-    }
-    8% {
-      opacity: 0.16;
-    }
-    38% {
-      opacity: 0.16;
-    }
-    46%,
-    100% {
-      stroke-dashoffset: -102;
-      opacity: 0;
-    }
-  }
-
-  :global(.dark) .dist-beam-glow {
-    animation-name: dist-beam-glow-dark-travel;
-  }
-
-  @keyframes dist-beam-glow-dark-travel {
-    0% {
-      stroke-dashoffset: 28;
-      opacity: 0;
-    }
-    8% {
-      opacity: 0.42;
-    }
-    38% {
-      opacity: 0.42;
-    }
-    46%,
-    100% {
-      stroke-dashoffset: -102;
-      opacity: 0;
-    }
+  .dist-stage[data-active-node='gateway'] .dist-beam-group[data-dist-group^='up-'],
+  .dist-stage[data-active-node='bus'] .dist-beam-group[data-dist-group^='down-'],
+  .dist-stage[data-active-node='svc-0'] .dist-beam-group[data-dist-group$='-0'],
+  .dist-stage[data-active-node='svc-1'] .dist-beam-group[data-dist-group$='-1'],
+  .dist-stage[data-active-node='svc-2'] .dist-beam-group[data-dist-group$='-2'] {
+    opacity: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .dist-beam,
-    .dist-beam-glow {
+    .dist-glow-layer,
+    .dist-beam-layer {
       display: none;
-      animation: none;
     }
     .dist-track {
       stroke: color-mix(in srgb, var(--accent) 34%, var(--dist-track));
@@ -539,7 +529,15 @@ const fallbackDownPaths = [
   const win = window as unknown as {
     __distCleanups?: Array<() => void>;
     __distBound?: boolean;
+    __capFlowOrigin?: CSSNumberish | null;
   };
+
+  // 与第二张「智能体编排」卡片 1:1 对齐：3.4s 主周期、0.00s 第一拍、0.72s 第二拍、同曲线同速率
+  const CYCLE_MS = 3400;
+  const CYCLE_SEC = CYCLE_MS / 1000;
+  const BEAT_TWO_SEC = 0.72;
+  const TRAVEL_SEC = CYCLE_SEC * 0.44;
+  const SNAP_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
   const cleanupDist = () => {
     win.__distCleanups?.forEach((fn) => fn());
@@ -563,6 +561,17 @@ const fallbackDownPaths = [
 
       const gradUp = svg.querySelector<SVGLinearGradientElement>('[data-dist-grad="up"]');
       const gradDown = svg.querySelector<SVGLinearGradientElement>('[data-dist-grad="down"]');
+      const nodeMask = svg.querySelector<SVGMaskElement>('[data-dist-mask]');
+      const maskBg = svg.querySelector<SVGRectElement>('[data-dist-mask-bg]');
+      const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+
+      let runningAnims: Animation[] = [];
+      let lastLayoutKey = '';
+
+      const cancelAnims = () => {
+        runningAnims.forEach((anim) => anim.cancel());
+        runningAnims = [];
+      };
 
       const setPathD = (key: string, d: string) => {
         svg
@@ -572,15 +581,20 @@ const fallbackDownPaths = [
           .forEach((p) => p.setAttribute('d', d));
       };
 
-      const buildElbowPath = (x1: number, y1: number, x2: number, y2: number) => {
+      const buildElbowPath = (
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number,
+        midY: number,
+        visibleGap: number,
+      ) => {
         const dx = x2 - x1;
-        const dy = y2 - y1;
         if (Math.abs(dx) < 2) {
           return `M ${x1.toFixed(1)},${y1.toFixed(1)} L ${x2.toFixed(1)},${y2.toFixed(1)}`;
         }
-        const midY = y1 + dy / 2;
         const sign = Math.sign(dx);
-        const r = Math.max(2, Math.min(8, Math.abs(dx) / 2, Math.abs(dy) / 3));
+        const r = Math.max(2, Math.min(8, Math.abs(dx) / 2, Math.max(2, visibleGap) / 3));
         return [
           `M ${x1.toFixed(1)},${y1.toFixed(1)}`,
           `L ${x1.toFixed(1)},${(midY - r).toFixed(1)}`,
@@ -591,43 +605,171 @@ const fallbackDownPaths = [
         ].join(' ');
       };
 
+      const animateSegment = (
+        el: SVGPathElement | null,
+        pathLen: number,
+        cometLen: number,
+        startSec: number,
+        endSec: number,
+        originTime: CSSNumberish | null,
+      ) => {
+        if (!el || typeof el.animate !== 'function') return;
+
+        el.style.strokeDasharray = `${cometLen.toFixed(1)} ${(pathLen + cometLen + 24).toFixed(1)}`;
+
+        const s = Math.max(0, Math.min(0.9, startSec / CYCLE_SEC));
+        const e = Math.max(s + 0.06, Math.min(0.96, endSec / CYCLE_SEC));
+        const span = e - s;
+        const fadeIn = s + span * 0.14;
+        const fadeOut = e - span * 0.18;
+
+        // 与第二张卡片完全一致的位移与淡入淡出轨，享有相同的顿挫果敢加速感
+        const moveFrames: Keyframe[] = [];
+        if (s > 0.001) {
+          moveFrames.push({ offset: 0, strokeDashoffset: cometLen, easing: 'linear' });
+        }
+        moveFrames.push(
+          { offset: s, strokeDashoffset: cometLen, easing: SNAP_EASING },
+          { offset: e, strokeDashoffset: -pathLen, easing: 'linear' },
+          { offset: 1, strokeDashoffset: -pathLen },
+        );
+
+        const fadeFrames: Keyframe[] = [];
+        if (s > 0.001) {
+          fadeFrames.push({ offset: 0, opacity: 0 });
+        }
+        fadeFrames.push(
+          { offset: s, opacity: 0 },
+          { offset: fadeIn, opacity: 1 },
+          { offset: fadeOut, opacity: 1 },
+          { offset: e, opacity: 0 },
+          { offset: 1, opacity: 0 },
+        );
+
+        const timing: KeyframeAnimationOptions = { duration: CYCLE_MS, iterations: Infinity };
+        const moveAnim = el.animate(moveFrames, timing);
+        const fadeAnim = el.animate(fadeFrames, timing);
+        if (originTime !== null) {
+          moveAnim.startTime = originTime;
+          fadeAnim.startTime = originTime;
+        }
+        runningAnims.push(moveAnim, fadeAnim);
+      };
+
+      const syncFlowAnimations = () => {
+        cancelAnims();
+        if (reducedMotionQuery.matches) return;
+
+        if (win.__capFlowOrigin === undefined) {
+          win.__capFlowOrigin = document.timeline?.currentTime ?? 0;
+        }
+        const cycleOrigin = win.__capFlowOrigin;
+
+        for (let i = 0; i < 3; i++) {
+          const upBeam = svg.querySelector<SVGPathElement>(`[data-dist-beam="up-${i}"]`);
+          const upGlow = svg.querySelector<SVGPathElement>(`[data-dist-glow="up-${i}"]`);
+          const downBeam = svg.querySelector<SVGPathElement>(`[data-dist-beam="down-${i}"]`);
+          const downGlow = svg.querySelector<SVGPathElement>(`[data-dist-glow="down-${i}"]`);
+          if (!upBeam || !downBeam) continue;
+
+          const upLen = upBeam.getTotalLength();
+          const downLen = downBeam.getTotalLength();
+          if (upLen <= 0 || downLen <= 0) continue;
+
+          // 与第二张卡片完全一致：28% 光带比例、0.00s 第一拍、0.72s 第二拍、1.50s 行程
+          const upComet = upLen * 0.28;
+          animateSegment(upBeam, upLen, upComet, 0, TRAVEL_SEC, cycleOrigin);
+          animateSegment(upGlow, upLen, upComet, 0, TRAVEL_SEC, cycleOrigin);
+
+          const downComet = downLen * 0.28;
+          animateSegment(downBeam, downLen, downComet, BEAT_TWO_SEC, BEAT_TWO_SEC + TRAVEL_SEC, cycleOrigin);
+          animateSegment(downGlow, downLen, downComet, BEAT_TWO_SEC, BEAT_TWO_SEC + TRAVEL_SEC, cycleOrigin);
+        }
+      };
+
       const syncPaths = () => {
         const sRect = stage.getBoundingClientRect();
         if (sRect.width === 0 || sRect.height === 0) return;
 
-        svg.setAttribute('viewBox', `0 0 ${sRect.width.toFixed(1)} ${sRect.height.toFixed(1)}`);
+        const layoutKey = `${Math.round(stage.clientWidth)}x${Math.round(stage.clientHeight)}`;
+        if (layoutKey === lastLayoutKey && runningAnims.length > 0) return;
+        lastLayoutKey = layoutKey;
 
-        const anchorsOf = (el: HTMLElement) => {
+        const w = sRect.width;
+        const h = sRect.height;
+        svg.setAttribute('viewBox', `0 0 ${w.toFixed(1)} ${h.toFixed(1)}`);
+
+        const pad = 40;
+        if (nodeMask) {
+          nodeMask.setAttribute('x', (-pad).toFixed(1));
+          nodeMask.setAttribute('y', (-pad).toFixed(1));
+          nodeMask.setAttribute('width', (w + pad * 2).toFixed(1));
+          nodeMask.setAttribute('height', (h + pad * 2).toFixed(1));
+        }
+        if (maskBg) {
+          maskBg.setAttribute('x', (-pad).toFixed(1));
+          maskBg.setAttribute('y', (-pad).toFixed(1));
+          maskBg.setAttribute('width', (w + pad * 2).toFixed(1));
+          maskBg.setAttribute('height', (h + pad * 2).toFixed(1));
+        }
+
+        const boxOf = (el: HTMLElement) => {
           const r = el.getBoundingClientRect();
+          const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8;
           return {
+            x: r.left - sRect.left,
+            y: r.top - sRect.top,
+            w: r.width,
+            h: r.height,
             cx: r.left - sRect.left + r.width / 2,
+            cy: r.top - sRect.top + r.height / 2,
             top: r.top - sRect.top,
             bottom: r.bottom - sRect.top,
+            radius,
           };
         };
 
-        const gw = anchorsOf(gatewayEl);
-        const bus = anchorsOf(busEl);
-        const svcs = svcEls.map(anchorsOf);
+        const syncMaskRect = (key: string, box: ReturnType<typeof boxOf>) => {
+          const rect = svg.querySelector<SVGRectElement>(`[data-dist-mask-node="${key}"]`);
+          if (!rect) return;
+          rect.setAttribute('x', box.x.toFixed(1));
+          rect.setAttribute('y', box.y.toFixed(1));
+          rect.setAttribute('width', box.w.toFixed(1));
+          rect.setAttribute('height', box.h.toFixed(1));
+          rect.setAttribute('rx', box.radius.toFixed(1));
+          rect.setAttribute('ry', box.radius.toFixed(1));
+        };
+
+        const gw = boxOf(gatewayEl);
+        const bus = boxOf(busEl);
+        const svcs = svcEls.map(boxOf);
+
+        syncMaskRect('gateway', gw);
+        syncMaskRect('bus', bus);
+        svcs.forEach((svc, i) => syncMaskRect(`svc-${i}`, svc));
 
         if (gradUp && svcs[0]) {
           gradUp.setAttribute('x1', gw.cx.toFixed(1));
-          gradUp.setAttribute('y1', gw.bottom.toFixed(1));
+          gradUp.setAttribute('y1', gw.cy.toFixed(1));
           gradUp.setAttribute('x2', gw.cx.toFixed(1));
-          gradUp.setAttribute('y2', svcs[0].top.toFixed(1));
+          gradUp.setAttribute('y2', svcs[0].cy.toFixed(1));
         }
 
         if (gradDown && svcs[0]) {
           gradDown.setAttribute('x1', gw.cx.toFixed(1));
-          gradDown.setAttribute('y1', svcs[0].bottom.toFixed(1));
+          gradDown.setAttribute('y1', svcs[0].cy.toFixed(1));
           gradDown.setAttribute('x2', gw.cx.toFixed(1));
-          gradDown.setAttribute('y2', bus.top.toFixed(1));
+          gradDown.setAttribute('y2', bus.cy.toFixed(1));
         }
 
         svcs.forEach((svc, i) => {
-          setPathD(`up-${i}`, buildElbowPath(gw.cx, gw.bottom, svc.cx, svc.top));
-          setPathD(`down-${i}`, `M ${svc.cx.toFixed(1)},${svc.bottom.toFixed(1)} L ${svc.cx.toFixed(1)},${bus.top.toFixed(1)}`);
+          const midY = (gw.bottom + svc.top) / 2;
+          const gap = svc.top - gw.bottom;
+          setPathD(`up-${i}`, buildElbowPath(gw.cx, gw.cy, svc.cx, svc.cy, midY, gap));
+          setPathD(`down-${i}`, `M ${svc.cx.toFixed(1)},${svc.cy.toFixed(1)} L ${svc.cx.toFixed(1)},${bus.cy.toFixed(1)}`);
         });
+
+        syncFlowAnimations();
       };
 
       const ac = new AbortController();
@@ -650,13 +792,23 @@ const fallbackDownPaths = [
         node.addEventListener('blur', deactivate, { signal: ac.signal });
       });
 
+      const onMotionChange = () => {
+        lastLayoutKey = '';
+        syncFlowAnimations();
+      };
+      reducedMotionQuery.addEventListener('change', onMotionChange, { signal: ac.signal });
+
       syncPaths();
-      const rafId = requestAnimationFrame(syncPaths);
+      const rafId = requestAnimationFrame(() => {
+        lastLayoutKey = '';
+        syncPaths();
+      });
       const ro = new ResizeObserver(syncPaths);
       ro.observe(stage);
 
       win.__distCleanups?.push(() => {
         ac.abort();
+        cancelAnims();
         cancelAnimationFrame(rafId);
         ro.disconnect();
       });

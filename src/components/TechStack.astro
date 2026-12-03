@@ -93,7 +93,6 @@ for (const practice of governancePractices) {
       ))}
     </div>
   </div>
-  <a class="stack-resume" href="/about#skills" data-reveal="soft">在完整简历中查看 <Icon name="arrow-right" class="size-3.5" /></a>
 </section>
 
 <style>
@@ -134,8 +133,6 @@ for (const practice of governancePractices) {
   .practice-shortcut { display: inline-flex; gap: .35rem; align-items: center; padding: .25rem 0; color: color-mix(in srgb, var(--accent) 76%, var(--foreground)); font-size: .78rem; }
   .practice-shortcut:hover { text-decoration: underline; }
   :global([data-view='category']) .practice-shortcut { display: none; }
-  .stack-resume { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.875rem; color: var(--secondary-foreground); font-size: 0.8125rem; }
-  .stack-resume:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
 
   /* 分类导航和手风琴共用按钮、技术清单与焦点。 */
   :global([data-view='category']) :is(.stack-group, .domain-heading, .domain-heading h3) { display: contents; }

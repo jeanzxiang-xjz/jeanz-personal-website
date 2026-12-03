@@ -253,7 +253,10 @@ const isCurrent = (href: string) => !href.startsWith('/#') && path.startsWith(hr
     const style = document.createElement('style');
     style.textContent = '*,*::before,*::after{transition:none!important}';
     document.head.appendChild(style);
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    const dark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', dark);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0d0d0f' : '#f8f7f4');
     void document.body.offsetHeight;
     style.remove();
     try {

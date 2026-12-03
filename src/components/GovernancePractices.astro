@@ -35,10 +35,17 @@ const splitEmphasis = (
 
 <governance-practices id="governance-practices">
   <details class="practice-disclosure">
-    <summary>
-      <h4>工程治理实践</h4>
-      <span class="practice-count">{governanceGroups.length} 个维度 · {governancePractices.length} 项实践</span>
-      <Icon name="chevron-down" class="fold-icon size-4" />
+    <summary class="practice-trigger">
+      <div class="summary-main">
+        <span class="practice-dot" aria-hidden="true"></span>
+        <h4>工程治理实践</h4>
+        <span class="practice-count">{governanceGroups.length} 个维度 · {governancePractices.length} 项实践</span>
+      </div>
+      <span class="practice-action" aria-hidden="true">
+        <span class="action-label action-expand">展开查看</span>
+        <span class="action-label action-collapse">收起</span>
+        <Icon name="chevron-down" class="fold-icon size-3.5" />
+      </span>
     </summary>
     <div class="practice-body">
       <div class="practice-index" aria-label="治理实践索引" role="group">
@@ -117,18 +124,99 @@ const splitEmphasis = (
   governance-practices { scroll-margin-top: 1.15rem; }
   :global(capability-explorer[data-view='overview']) governance-practices,
   :global(.stack-panel[inert]) governance-practices { display: none; }
-  summary { display: flex; align-items: center; gap: .75rem; min-height: 3.6rem; padding-block: .75rem; cursor: pointer; list-style: none; }
-  summary::-webkit-details-marker { display: none; }
-  summary h4 { font-size: 1.125rem; line-height: 1.35; font-weight: 600; letter-spacing: -.015em; }
-  .practice-count { font-size: .75rem; color: var(--secondary-foreground); }
-  summary :global(.fold-icon) { margin-left: auto; color: var(--secondary-foreground); transition: rotate 220ms var(--ease-out); }
-  details[open] summary :global(.fold-icon) { rotate: 180deg; }
+
+  .practice-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 3.6rem;
+    padding-block: .75rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .practice-trigger::-webkit-details-marker { display: none; }
+
+  .summary-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .65rem;
+    min-width: 0;
+  }
+
+  .practice-dot {
+    position: relative;
+    width: .42rem;
+    height: .42rem;
+    border-radius: 9999px;
+    background: var(--accent);
+    flex: none;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
+    transition: opacity 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  }
+  .practice-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    border: 1px solid color-mix(in srgb, var(--accent) 62%, transparent);
+    animation: practice-dot-pulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .practice-trigger h4 {
+    font-size: 1.125rem;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -.015em;
+    color: var(--foreground);
+    transition: color 180ms var(--ease-out);
+  }
+
+  .practice-count {
+    font-size: .75rem;
+    color: var(--secondary-foreground);
+  }
+
+  .practice-action {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    flex: none;
+    color: var(--secondary-foreground);
+    font-size: .78rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: color 180ms var(--ease-out);
+  }
+
+  .action-collapse { display: none; }
+  details[open] .action-expand { display: none; }
+  details[open] .action-collapse { display: inline; }
+
+  .practice-trigger :global(.fold-icon) {
+    color: currentColor;
+    transition:
+      rotate 220ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+
+  details[open] .practice-dot { opacity: .55; box-shadow: none; }
+  details[open] .practice-dot::after { animation: none; opacity: 0; }
+  details[open] .practice-trigger :global(.fold-icon) { rotate: 180deg; }
+
+  @keyframes practice-dot-pulse {
+    0% { transform: scale(0.9); opacity: 0.8; }
+    65%, 100% { transform: scale(2.1); opacity: 0; }
+  }
+
   @supports (interpolate-size: allow-keywords) {
     details { interpolate-size: allow-keywords; }
     details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 300ms var(--ease-out), opacity 210ms, content-visibility 300ms allow-discrete; }
     details[open]::details-content { block-size: auto; opacity: 1; }
   }
-  summary:focus-visible, .practice-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: .35rem; }
+  .practice-trigger:focus-visible, .practice-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: .35rem; }
   .practice-body { container-type: inline-size; }
   .practice-index { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
   @container (min-width: 46rem) {
@@ -143,7 +231,10 @@ const splitEmphasis = (
   .practice-index::before { content: ''; pointer-events: none; position: absolute; inset: 0 auto auto 0; z-index: -1; border-radius: .4rem; width: var(--pick-width, 0px); height: var(--pick-height, 0px); transform: translate(var(--pick-x, 0px), var(--pick-y, 0px)); background: var(--accent-soft); }
   .practice-index[data-moving]::before { transition: transform 200ms var(--ease-out), width 200ms var(--ease-out), height 200ms var(--ease-out); }
   @media (hover: hover) {
-    summary:hover h4, .practice-choice:hover { color: var(--practice-ink); }
+    .practice-trigger:hover h4,
+    .practice-trigger:hover .practice-action,
+    .practice-choice:hover { color: var(--practice-ink); }
+    details:not([open]) .practice-trigger:hover :global(.fold-icon) { transform: translateY(1.5px); }
     .practice-choice:not([aria-current]):hover { background: var(--muted); }
   }
   .practice-reader { margin-top: 1.05rem; border: 1px solid var(--border); border-radius: .7rem; background: color-mix(in srgb, var(--muted) 38%, var(--card)); }
@@ -179,5 +270,8 @@ const splitEmphasis = (
     .practice-reader article { grid-template-columns: 1fr; gap: .85rem; }
     .practice-reader :global(svg) { max-width: 15rem; }
   }
-  @media (prefers-reduced-motion: reduce) { details::details-content { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    details::details-content { transition: none !important; }
+    .practice-dot::after { animation: none; opacity: 0; }
+  }
 </style>

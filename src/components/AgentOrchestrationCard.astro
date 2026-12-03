@@ -15,10 +15,10 @@ const agMaskId = `orch-ag-mask-${uid}`;
 const agFilterIds = Array.from({ length: 11 }, (_, i) => `orch-ag-f${i + 1}-${uid}`);
 
 const agents = [
-  { id: 'agent-0', branch: 'branch-0', name: 'Claude Code', delay: '0.72s' },
-  { id: 'agent-1', branch: 'branch-1', name: 'Codex', delay: '0.86s' },
-  { id: 'agent-2', branch: 'branch-2', name: 'Antigravity', delay: '1.00s' },
-  { id: 'agent-3', branch: 'branch-3', name: 'Grok', delay: '1.14s' },
+  { id: 'agent-0', branch: 'branch-0', name: 'Claude Code' },
+  { id: 'agent-1', branch: 'branch-1', name: 'Codex' },
+  { id: 'agent-2', branch: 'branch-2', name: 'Antigravity' },
+  { id: 'agent-3', branch: 'branch-3', name: 'Grok' },
 ] as const;
 
 const fallbackMainPath = 'M 30,94 L 170,94';
@@ -80,51 +80,55 @@ const fallbackBranchPaths = [
         ))
       }
 
-      <!-- 深色模式柔光辉光层 -->
-      <path
-        class="orch-beam-glow"
-        data-glow="main"
-        d={fallbackMainPath}
-        pathLength="100"
-        stroke={`url(#${gradMainId})`}
-        filter={`url(#${glowFilterId})`}
-        style="animation-delay: 0s"
-      />
-      {
-        agents.map((agent, i) => (
+      <!-- 双主题柔光辉光层（外层控制不透明度，切换主题不中断动画） -->
+      <g class="orch-glow-layer">
+        <g class="orch-beam-group" data-orch-group="main">
           <path
             class="orch-beam-glow"
-            data-glow={agent.branch}
-            d={fallbackBranchPaths[i]}
-            pathLength="100"
-            stroke={`url(#${gradBranchId})`}
+            data-glow="main"
+            d={fallbackMainPath}
+            stroke={`url(#${gradMainId})`}
             filter={`url(#${glowFilterId})`}
-            style={`animation-delay: ${agent.delay}`}
           />
-        ))
-      }
+        </g>
+        {
+          agents.map((agent, i) => (
+            <g class="orch-beam-group" data-orch-group={agent.branch}>
+              <path
+                class="orch-beam-glow"
+                data-glow={agent.branch}
+                d={fallbackBranchPaths[i]}
+                stroke={`url(#${gradBranchId})`}
+                filter={`url(#${glowFilterId})`}
+              />
+            </g>
+          ))
+        }
+      </g>
 
       <!-- 清晰主光束层 -->
-      <path
-        class="orch-beam"
-        data-beam="main"
-        d={fallbackMainPath}
-        pathLength="100"
-        stroke={`url(#${gradMainId})`}
-        style="animation-delay: 0s"
-      />
-      {
-        agents.map((agent, i) => (
+      <g class="orch-beam-layer">
+        <g class="orch-beam-group" data-orch-group="main">
           <path
             class="orch-beam"
-            data-beam={agent.branch}
-            d={fallbackBranchPaths[i]}
-            pathLength="100"
-            stroke={`url(#${gradBranchId})`}
-            style={`animation-delay: ${agent.delay}`}
+            data-beam="main"
+            d={fallbackMainPath}
+            stroke={`url(#${gradMainId})`}
           />
-        ))
-      }
+        </g>
+        {
+          agents.map((agent, i) => (
+            <g class="orch-beam-group" data-orch-group={agent.branch}>
+              <path
+                class="orch-beam"
+                data-beam={agent.branch}
+                d={fallbackBranchPaths[i]}
+                stroke={`url(#${gradBranchId})`}
+              />
+            </g>
+          ))
+        }
+      </g>
     </svg>
 
     <!-- 左列：User 节点 -->
@@ -499,6 +503,10 @@ const fallbackBranchPaths = [
     opacity: 0.28;
   }
 
+  .orch-stage[data-active-node^='agent-'] .orch-beam-group {
+    opacity: 0.22;
+  }
+
   .orch-stage[data-active-node='agent-0'] .orch-track[data-track='main'],
   .orch-stage[data-active-node='agent-0'] .orch-track[data-track='branch-0'],
   .orch-stage[data-active-node='agent-1'] .orch-track[data-track='main'],
@@ -512,6 +520,17 @@ const fallbackBranchPaths = [
     stroke-width: 2;
   }
 
+  .orch-stage[data-active-node='agent-0'] .orch-beam-group[data-orch-group='main'],
+  .orch-stage[data-active-node='agent-0'] .orch-beam-group[data-orch-group='branch-0'],
+  .orch-stage[data-active-node='agent-1'] .orch-beam-group[data-orch-group='main'],
+  .orch-stage[data-active-node='agent-1'] .orch-beam-group[data-orch-group='branch-1'],
+  .orch-stage[data-active-node='agent-2'] .orch-beam-group[data-orch-group='main'],
+  .orch-stage[data-active-node='agent-2'] .orch-beam-group[data-orch-group='branch-2'],
+  .orch-stage[data-active-node='agent-3'] .orch-beam-group[data-orch-group='main'],
+  .orch-stage[data-active-node='agent-3'] .orch-beam-group[data-orch-group='branch-3'] {
+    opacity: 1;
+  }
+
   .orch-stage[data-active-node='user'] .orch-track,
   .orch-stage[data-active-node='orca'] .orch-track {
     opacity: 1;
@@ -519,22 +538,29 @@ const fallbackBranchPaths = [
     stroke-width: 1.85;
   }
 
+  .orch-glow-layer {
+    opacity: 0.16;
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  :global(.dark) .orch-glow-layer {
+    opacity: 0.42;
+  }
+
+  .orch-beam-group {
+    transition: opacity 200ms var(--ease-out);
+  }
+
   .orch-beam {
     stroke-width: 1.85;
     stroke-linecap: round;
-    stroke-dasharray: 28 200;
-    stroke-dashoffset: 28;
     opacity: 0;
-    animation: orch-beam-travel 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .orch-beam-glow {
     stroke-width: 4.5;
     stroke-linecap: round;
-    stroke-dasharray: 28 200;
-    stroke-dashoffset: 28;
     opacity: 0;
-    animation: orch-beam-glow-travel 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   /* ---------- 拓扑画布悬停微聚焦 ---------- */
@@ -550,64 +576,6 @@ const fallbackBranchPaths = [
   }
 
   /* ---------- 动画关键帧 ---------- */
-  @keyframes orch-beam-travel {
-    0% {
-      stroke-dashoffset: 28;
-      opacity: 0;
-    }
-    6% {
-      opacity: 1;
-    }
-    36% {
-      opacity: 1;
-    }
-    44%,
-    100% {
-      stroke-dashoffset: -102;
-      opacity: 0;
-    }
-  }
-
-  @keyframes orch-beam-glow-travel {
-    0% {
-      stroke-dashoffset: 28;
-      opacity: 0;
-    }
-    6% {
-      opacity: 0.16;
-    }
-    36% {
-      opacity: 0.16;
-    }
-    44%,
-    100% {
-      stroke-dashoffset: -102;
-      opacity: 0;
-    }
-  }
-
-  :global(.dark) .orch-beam-glow {
-    animation-name: orch-beam-glow-dark-travel;
-  }
-
-  @keyframes orch-beam-glow-dark-travel {
-    0% {
-      stroke-dashoffset: 28;
-      opacity: 0;
-    }
-    6% {
-      opacity: 0.42;
-    }
-    36% {
-      opacity: 0.42;
-    }
-    44%,
-    100% {
-      stroke-dashoffset: -102;
-      opacity: 0;
-    }
-  }
-
   @keyframes orch-hub-pulse {
     0%,
     100% {
@@ -625,10 +593,9 @@ const fallbackBranchPaths = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .orch-beam,
-    .orch-beam-glow {
+    .orch-glow-layer,
+    .orch-beam-layer {
       display: none;
-      animation: none;
     }
     .orch-node-hub::before {
       animation: none;
@@ -644,7 +611,15 @@ const fallbackBranchPaths = [
   const win = window as unknown as {
     __orchCleanups?: Array<() => void>;
     __orchBound?: boolean;
+    __capFlowOrigin?: CSSNumberish | null;
   };
+
+  // 与第一张「分布式治理」卡片共享 3.4s 主周期、0.72s 第二拍齐射点与原版果敢曲线
+  const CYCLE_MS = 3400;
+  const CYCLE_SEC = CYCLE_MS / 1000;
+  const BEAT_TWO_SEC = 0.72;
+  const TRAVEL_SEC = CYCLE_SEC * 0.44;
+  const SNAP_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
   const cleanupOrch = () => {
     win.__orchCleanups?.forEach((fn) => fn());
@@ -668,6 +643,15 @@ const fallbackBranchPaths = [
 
       const gradMain = svg.querySelector<SVGLinearGradientElement>('[data-grad="main"]');
       const gradBranch = svg.querySelector<SVGLinearGradientElement>('[data-grad="branch"]');
+      const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+
+      let runningAnims: Animation[] = [];
+      let lastLayoutKey = '';
+
+      const cancelAnims = () => {
+        runningAnims.forEach((anim) => anim.cancel());
+        runningAnims = [];
+      };
 
       const setPathD = (key: string, d: string) => {
         svg.querySelectorAll<SVGPathElement>(`[data-track="${key}"], [data-glow="${key}"], [data-beam="${key}"]`).forEach((p) => {
@@ -675,9 +659,104 @@ const fallbackBranchPaths = [
         });
       };
 
+      const animateSegment = (
+        el: SVGPathElement | null,
+        pathLen: number,
+        cometLen: number,
+        startSec: number,
+        endSec: number,
+        originTime: CSSNumberish | null,
+      ) => {
+        if (!el || typeof el.animate !== 'function') return;
+
+        el.style.strokeDasharray = `${cometLen.toFixed(1)} ${(pathLen + cometLen + 24).toFixed(1)}`;
+
+        const s = Math.max(0, Math.min(0.9, startSec / CYCLE_SEC));
+        const e = Math.max(s + 0.06, Math.min(0.96, endSec / CYCLE_SEC));
+        const span = e - s;
+        const fadeIn = s + span * 0.14;
+        const fadeOut = e - span * 0.18;
+
+        // 完整保留原版 cubic-bezier(0.4, 0, 0.2, 1) 的顿挫果敢加速感
+        const moveFrames: Keyframe[] = [];
+        if (s > 0.001) {
+          moveFrames.push({ offset: 0, strokeDashoffset: cometLen, easing: 'linear' });
+        }
+        moveFrames.push(
+          { offset: s, strokeDashoffset: cometLen, easing: SNAP_EASING },
+          { offset: e, strokeDashoffset: -pathLen, easing: 'linear' },
+          { offset: 1, strokeDashoffset: -pathLen },
+        );
+
+        const fadeFrames: Keyframe[] = [];
+        if (s > 0.001) {
+          fadeFrames.push({ offset: 0, opacity: 0 });
+        }
+        fadeFrames.push(
+          { offset: s, opacity: 0 },
+          { offset: fadeIn, opacity: 1 },
+          { offset: fadeOut, opacity: 1 },
+          { offset: e, opacity: 0 },
+          { offset: 1, opacity: 0 },
+        );
+
+        const timing: KeyframeAnimationOptions = { duration: CYCLE_MS, iterations: Infinity };
+        const moveAnim = el.animate(moveFrames, timing);
+        const fadeAnim = el.animate(fadeFrames, timing);
+        if (originTime !== null) {
+          moveAnim.startTime = originTime;
+          fadeAnim.startTime = originTime;
+        }
+        runningAnims.push(moveAnim, fadeAnim);
+      };
+
+      const syncFlowAnimations = () => {
+        cancelAnims();
+        if (reducedMotionQuery.matches) return;
+
+        const mainBeam = svg.querySelector<SVGPathElement>('[data-beam="main"]');
+        const mainGlow = svg.querySelector<SVGPathElement>('[data-glow="main"]');
+        if (!mainBeam) return;
+
+        const mainLen = mainBeam.getTotalLength();
+        if (mainLen <= 0) return;
+
+        const branches = [0, 1, 2, 3]
+          .map((i) => {
+            const beam = svg.querySelector<SVGPathElement>(`[data-beam="branch-${i}"]`);
+            const glow = svg.querySelector<SVGPathElement>(`[data-glow="branch-${i}"]`);
+            const len = beam ? beam.getTotalLength() : 0;
+            return { beam, glow, len };
+          })
+          .filter((item) => item.beam && item.len > 0);
+
+        if (branches.length === 0) return;
+
+        if (win.__capFlowOrigin === undefined) {
+          win.__capFlowOrigin = document.timeline?.currentTime ?? 0;
+        }
+        const cycleOrigin = win.__capFlowOrigin;
+
+        // 第一拍（0.00s）：沿用原版 28% 光带与 1.50s 果敢曲线直入 Orca
+        const mainComet = mainLen * 0.28;
+        animateSegment(mainBeam, mainLen, mainComet, 0, TRAVEL_SEC, cycleOrigin);
+        animateSegment(mainGlow, mainLen, mainComet, 0, TRAVEL_SEC, cycleOrigin);
+
+        // 第二拍（0.72s）：与第一张卡片完全同拍，四条支路同时果敢射向 4 个 Agent
+        for (const b of branches) {
+          const comet = b.len * 0.28;
+          animateSegment(b.beam, b.len, comet, BEAT_TWO_SEC, BEAT_TWO_SEC + TRAVEL_SEC, cycleOrigin);
+          animateSegment(b.glow, b.len, comet, BEAT_TWO_SEC, BEAT_TWO_SEC + TRAVEL_SEC, cycleOrigin);
+        }
+      };
+
       const syncPaths = () => {
         const sRect = stage.getBoundingClientRect();
         if (sRect.width === 0 || sRect.height === 0) return;
+
+        const layoutKey = `${Math.round(stage.clientWidth)}x${Math.round(stage.clientHeight)}`;
+        if (layoutKey === lastLayoutKey && runningAnims.length > 0) return;
+        lastLayoutKey = layoutKey;
 
         const w = sRect.width;
         const h = sRect.height;
@@ -688,6 +767,7 @@ const fallbackBranchPaths = [
           return {
             x: r.left - sRect.left + r.width / 2,
             y: r.top - sRect.top + r.height / 2,
+            r: r.width / 2,
           };
         };
 
@@ -718,6 +798,8 @@ const fallbackBranchPaths = [
             `M ${o.x.toFixed(1)},${o.y.toFixed(1)} Q ${cx.toFixed(1)},${a.y.toFixed(1)} ${a.x.toFixed(1)},${a.y.toFixed(1)}`,
           );
         });
+
+        syncFlowAnimations();
       };
 
       const ac = new AbortController();
@@ -738,13 +820,23 @@ const fallbackBranchPaths = [
         node.addEventListener('blur', deactivate, { signal: ac.signal });
       });
 
+      const onMotionChange = () => {
+        lastLayoutKey = '';
+        syncPaths();
+      };
+      reducedMotionQuery.addEventListener('change', onMotionChange, { signal: ac.signal });
+
       syncPaths();
-      const rafId = requestAnimationFrame(syncPaths);
+      const rafId = requestAnimationFrame(() => {
+        lastLayoutKey = '';
+        syncPaths();
+      });
       const ro = new ResizeObserver(syncPaths);
       ro.observe(stage);
 
       win.__orchCleanups?.push(() => {
         ac.abort();
+        cancelAnims();
         cancelAnimationFrame(rafId);
         ro.disconnect();
       });

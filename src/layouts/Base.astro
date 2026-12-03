@@ -20,7 +20,7 @@ const ogImage = new URL('/og.png', Astro.site);
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -31,8 +31,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <link rel="alternate" type="application/rss+xml" title={`${site.name} 的文章`} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#121210" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0d0d0f" />
 
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content={site.name} />
@@ -43,16 +42,18 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:locale" content="zh_CN" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- 在首次绘制前定好主题，避免闪烁；页面切换后再应用一次 -->
+    <!-- 在首次绘制前定好主题，默认暗色，避免闪烁；页面切换后再应用一次 -->
     <script is:inline>
       (() => {
         const apply = () => {
           let saved = null;
           try { saved = localStorage.getItem('theme'); } catch {}
-          const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+          const dark = saved !== 'light';
           const root = document.documentElement;
           root.classList.toggle('dark', dark);
           root.classList.add('js');
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#0d0d0f' : '#f8f7f4');
         };
         apply();
         document.addEventListener('astro:after-swap', apply);
