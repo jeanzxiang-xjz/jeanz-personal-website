@@ -178,15 +178,15 @@ class CapabilityExplorer extends HTMLElement {
       return;
     }
 
-    const card = target.closest('#capabilities article');
+    const card = target.closest<HTMLElement>('#capabilities article');
     const link = card?.querySelector<HTMLAnchorElement>('[data-capability]');
-    if (!link || target.closest('button, [role="button"], input, a:not([data-capability])')) return;
+    if (!card || !link || target.closest('button, [role="button"], input, a:not([data-capability])')) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (window.getSelection()?.type === 'Range') return;
     const destination = this.choices.find(button => link.hash === `#stack-${button.dataset.category}`);
     if (!destination) return;
     event.preventDefault();
-    this.select(destination.dataset.category!, 'category', () => this.goToStack(destination));
+    this.select(destination.dataset.category!, 'category', () => this.goToStack(destination, card));
   };
 
   private landOnPractices() {
@@ -212,18 +212,81 @@ class CapabilityExplorer extends HTMLElement {
     });
   }
 
-  private goToStack(choice: HTMLButtonElement) {
+  private goToStack(choice: HTMLButtonElement, card?: HTMLElement) {
     const heading = this.querySelector<HTMLElement>('.stack-heading')!;
-    const stickyBottom = document.querySelector('body > header, header.sticky')?.getBoundingClientRect().bottom ?? 0;
-    const inset = Math.max(0, stickyBottom) + 28;
-    const headingTop = heading.getBoundingClientRect().top;
-    const firstContent = this.querySelector<HTMLElement>(`#stack-${this.selected} .skill-item`)!;
-    const readingBottom = Math.max(firstContent.getBoundingClientRect().bottom, choice.getBoundingClientRect().bottom);
-    // Prefer the heading; on short screens move just far enough to include the selection.
-    const targetTop = Math.max(headingTop, readingBottom + 16 - innerHeight + inset);
-    const destination = Math.max(0, Math.min(
-      scrollY + targetTop - inset, document.documentElement.scrollHeight - innerHeight,
-    ));
+    const stickyBottom = Math.max(
+      0,
+      document.querySelector('body > header, header.sticky')?.getBoundingClientRect().bottom ?? 0,
+    );
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    const headingRect = heading.getBoundingClientRect();
+    const choiceRect = choice.getBoundingClientRect();
+    const panel = this.querySelector<HTMLElement>(`#stack-${this.selected}`)!;
+    const firstContent = panel.querySelector<HTMLElement>('.skill-item')!;
+    const readingBottom = Math.max(firstContent.getBoundingClientRect().bottom, choiceRect.bottom);
+
+    let destination: number;
+    let alreadyInView: boolean;
+
+    if (card) {
+      // Frame the clicked capability card and the selected tech stack together so
+      // both stay visible and switching between cards needs no extra scrolling.
+      const cardRect = card.getBoundingClientRect();
+      const caption = card.querySelector<HTMLElement>('.cap-caption');
+      const captionTopDoc =
+        (caption ? caption.getBoundingClientRect().top : Math.max(cardRect.top, cardRect.bottom - 120)) + scrollY;
+      const headingTopDoc = headingRect.top + scrollY;
+      const bands = panel.querySelector<HTMLElement>('.skill-bands');
+      const essentialBottomVp = Math.max(bands ? bands.getBoundingClientRect().bottom : readingBottom, choiceRect.bottom);
+      const essentialBottomDoc = essentialBottomVp + scrollY;
+      const readingBottomDoc = readingBottom + scrollY;
+
+      const isNarrow = matchMedia('(max-width: 47.999rem)').matches;
+      const openPractice = panel.querySelector<HTMLDetailsElement>('governance-practices details[open]');
+      const practiceSummary = openPractice?.querySelector<HTMLElement>('summary');
+      const frameBottomDoc = this.querySelector<HTMLElement>('.stack-frame')!.getBoundingClientRect().bottom + scrollY;
+      const idealBottomDoc = isNarrow
+        ? essentialBottomDoc
+        : openPractice
+          ? Math.max(
+            essentialBottomDoc,
+            practiceSummary ? practiceSummary.getBoundingClientRect().bottom + scrollY + 20 : essentialBottomDoc,
+          )
+          : frameBottomDoc;
+
+      const captionMaxY = captionTopDoc - (stickyBottom + 8);
+      const cardMinY = cardRect.top + scrollY - (stickyBottom + 20);
+      const capHeader = this.querySelector<HTMLElement>('#capabilities [data-reveal]');
+      const capHeaderMinY = capHeader ? capHeader.getBoundingClientRect().top + scrollY - (stickyBottom + 16) : cardMinY;
+      const headingMaxY = headingTopDoc - (stickyBottom + 24);
+      const fallbackStackY = Math.max(headingMaxY, readingBottomDoc + 16 - innerHeight);
+      const idealY = idealBottomDoc + 20 - innerHeight;
+      const essentialY = essentialBottomDoc + 16 - innerHeight;
+
+      // Avoid awkwardly slicing the section heading above the cards or just the bottom
+      // edge of card diagrams: snap cleanly to the section header, card top, or caption top.
+      let linkedY: number;
+      if (idealY <= capHeaderMinY) {
+        linkedY = capHeaderMinY;
+      } else if (idealY < cardMinY) {
+        linkedY = cardMinY;
+      } else if (idealY <= captionMaxY) {
+        linkedY = captionMaxY - idealY <= 36 ? Math.min(captionMaxY, fallbackStackY) : idealY;
+      } else {
+        linkedY = Math.min(Math.max(captionMaxY, essentialY), fallbackStackY);
+      }
+
+      destination = Math.max(0, Math.min(linkedY, maxScroll));
+      const cardInView = cardRect.bottom >= stickyBottom + 48 && cardRect.top <= innerHeight - 48;
+      alreadyInView = cardInView && headingRect.top >= stickyBottom + 8 && essentialBottomVp <= innerHeight - 8;
+    } else {
+      const inset = stickyBottom + 28;
+      // Prefer the heading; on short screens move just far enough to include the selection.
+      const targetTop = Math.max(headingRect.top, readingBottom + 16 - innerHeight + inset);
+      destination = Math.max(0, Math.min(scrollY + targetTop - inset, maxScroll));
+      alreadyInView = headingRect.top >= inset - 2 && readingBottom <= innerHeight - 16;
+    }
+
     choice.focus({ preventScroll: true });
     const confirm = () => {
       if (this.reducedMotion.matches) return;
@@ -232,7 +295,7 @@ class CapabilityExplorer extends HTMLElement {
         { duration: 270, easing: 'ease-out' },
       );
     };
-    if ((headingTop >= inset - 2 && readingBottom <= innerHeight - 16) || Math.abs(scrollY - destination) <= 2) {
+    if (alreadyInView || Math.abs(scrollY - destination) <= 2) {
       confirm();
       return;
     }

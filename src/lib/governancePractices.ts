@@ -11,6 +11,7 @@ export class GovernancePractices extends HTMLElement {
   private observer?: ResizeObserver;
   private events?: AbortController;
   private animations: Animation[] = [];
+  private programmaticOpen = false;
 
   connectedCallback() {
     this.choices = Array.from(this.querySelectorAll('[data-practice]'));
@@ -21,7 +22,14 @@ export class GovernancePractices extends HTMLElement {
     this.events = new AbortController();
     const { signal } = this.events;
     this.addEventListener('click', this.pick, { signal });
-    this.disclosure.addEventListener('toggle', () => this.sync(), { signal });
+    this.disclosure.addEventListener('toggle', () => {
+      this.sync();
+      if (this.programmaticOpen) {
+        this.programmaticOpen = false;
+        return;
+      }
+      if (this.disclosure.open) this.scrollIntoViewOnExpand();
+    }, { signal });
     this.narrow.addEventListener('change', () => this.sync(), { signal });
     this.observer = new ResizeObserver(() => this.position(false));
     this.observer.observe(this.index);
@@ -94,8 +102,38 @@ export class GovernancePractices extends HTMLElement {
   }
 
   reveal(key?: string) {
-    this.disclosure.open = true;
+    if (!this.disclosure.open) {
+      this.programmaticOpen = true;
+      this.disclosure.open = true;
+    }
     this.select(key || this.selected, false);
+  }
+
+  private scrollIntoViewOnExpand() {
+    const trigger = this.querySelector<HTMLElement>('.practice-trigger');
+    const body = this.querySelector<HTMLElement>('.practice-body');
+    if (!trigger || !body) return;
+
+    const gpRect = this.getBoundingClientRect();
+    const frame = this.closest<HTMLElement>('.stack-frame');
+    const stickyBottom = Math.max(
+      0,
+      document.querySelector('body > header, header.sticky')?.getBoundingClientRect().bottom ?? 0,
+    );
+
+    const gpTopDoc = gpRect.top + scrollY;
+    const expectedGpHeight = Math.max(gpRect.height, trigger.offsetHeight + body.offsetHeight + 2);
+    const frameGap = frame ? Math.max(0, frame.getBoundingClientRect().bottom - gpRect.bottom) : 16;
+    const expectedBottomDoc = gpTopDoc + expectedGpHeight + frameGap;
+
+    const idealY = expectedBottomDoc + 20 - innerHeight;
+    const maxTopY = gpTopDoc - (stickyBottom + 16);
+    const expectedScrollHeight = document.documentElement.scrollHeight + Math.max(0, expectedGpHeight - gpRect.height);
+    const maxScroll = Math.max(0, expectedScrollHeight - innerHeight);
+    const targetY = Math.max(0, Math.min(Math.min(idealY, maxTopY), maxScroll));
+
+    if (targetY <= scrollY + 2) return;
+    window.scrollTo({ top: targetY, behavior: this.reduced.matches ? 'instant' : 'smooth' });
   }
 
   focusIndex() {

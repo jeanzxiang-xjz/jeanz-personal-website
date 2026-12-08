@@ -329,7 +329,7 @@ export const SCRIPTED_REPLIES: ScriptedReply[] = [
         arg: 'profile/contact.md',
         result: 'Status: Open to opportunities',
         detail:
-          'Email      : jeanzxiang@gmail.com\n' +
+          'Email      : 529831929@qq.com\n' +
           'GitHub     : https://github.com/jeanzxiang-xjz\n' +
           'X (Twitter): https://x.com/JeanzXiang\n' +
           'Base       : 长沙（支持本地团队 / 远程全职 / 核心架构与 AI 落地合作）',
@@ -340,7 +340,7 @@ export const SCRIPTED_REPLIES: ScriptedReply[] = [
       '如果你正在寻找：\n' +
       '1. 经历过 **800 万日活与万级并发实战**、能镇住核心网关与分布式链路的 **资深后端 / 系统架构师**；\n' +
       '2. 能把大模型装进工程护栏、**一个人跑通 AI 产品从 0 到 1 全栈落地** 的实干型开发者；\n\n' +
-      '欢迎随时联系我！邮箱：`jeanzxiang@gmail.com`，或直接点击下方按钮给我发消息。',
+      '欢迎随时联系我！邮箱：`529831929@qq.com`，或直接点击下方按钮给我发消息。',
     link: { label: '打开快速发信弹窗联系 Jeanz', href: '/#contact' },
     keywords: ['contact', 'hire', '联系', '邮箱', '合作', '招聘', '工作', '机会', '微信', '简历', 'offer'],
   },

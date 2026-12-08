@@ -17,7 +17,7 @@ export const site = {
   location: '长沙',
   /** 首屏头像旁的状态胶囊。留空字符串则不显示 */
   status: '接受新的工作机会',
-  email: 'jeanzxiang@gmail.com',
+  email: '529831929@qq.com',
   /** 自定义表单投递 endpoint（同域反代到本机联系服务并推送飞书机器人；留空时回退 FormSubmit） */
   contactEndpoint: '/api/contact',
   /** 顶栏与首屏简历按钮地址：留空时进入 '/about' 在线履历页（页内提供 '/resume.pdf' 下载）；填 '/resume.pdf' 则直接下载 PDF */
@@ -115,7 +115,7 @@ export const experience = [
     mark: '电',
     logo: 'sgcc',
     role: '架构师 / Java 开发',
-    domain: '「网上国网」App 核心技术底座 · 北京中电普华',
+    domain: '北京中电普华 · 网上国网 App',
     achievement: { subject: '网上国网 App', result: '800 万日活用户' },
     period: '2018.06–2023.10',
     duration: '5 年 4 个月',

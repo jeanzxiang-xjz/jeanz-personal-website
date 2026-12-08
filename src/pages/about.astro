@@ -221,15 +221,5 @@ const totalSkills = skillGroups.reduce((sum, group) => sum + group.items.length,
         />
       </div>
     </section>
-
-    <section class="mt-12 flex flex-wrap items-center gap-3" data-no-print data-reveal>
-      <a class="btn btn-primary" href={`mailto:${site.email}`}><Icon name="mail" />写信给我</a>
-      {
-        site.resumeUrl && (
-          <a class="btn btn-outline" href={site.resumeUrl}><Icon name="download" />下载简历 PDF</a>
-        )
-      }
-      <a class="btn btn-outline" href="/projects">看作品<Icon name="arrow-right" /></a>
-    </section>
   </article>
 </Base>

@@ -387,6 +387,9 @@ export default function IntroTerminal() {
   turnsRef.current = turns;
   const justFinishedIdRef = useRef<string | null>(null);
   const typingSimRef = useRef(false);
+  const userInteractedRef = useRef(false);
+  const autoTypingRef = useRef(false);
+  const executeInputRef = useRef<(rawText?: string, fromAuto?: boolean) => void>(() => {});
   const viewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const followRef = useRef(true);
@@ -410,10 +413,13 @@ export default function IntroTerminal() {
     return () => window.clearInterval(timer);
   }, [activeId]);
 
-  // 组件卸载时中止异步循环
+  // 组件卸载时中止异步循环并复位运行态引用
   useEffect(() => {
     return () => {
       runRef.current += 1;
+      activeIdRef.current = null;
+      typingSimRef.current = false;
+      autoTypingRef.current = false;
     };
   }, []);
 
@@ -554,9 +560,12 @@ export default function IntroTerminal() {
   );
 
   const executeInput = useCallback(
-    (rawText?: string) => {
+    (rawText?: string, fromAuto = false) => {
       const text = (rawText ?? input).trim();
       if (!text || busy) return;
+      if (!fromAuto) {
+        userInteractedRef.current = true;
+      }
 
       setAcOpen(false);
       setAcIndex(0);
@@ -663,10 +672,73 @@ export default function IntroTerminal() {
     [busy, input, runAgentReply],
   );
 
+  executeInputRef.current = executeInput;
+
+  // 首次进入首页时自动演示执行 /about，提示访客终端可交互（不抢占输入框焦点）
+  useEffect(() => {
+    let cancelled = false;
+    const autoRunAbout = async () => {
+      if (
+        userInteractedRef.current ||
+        turnsRef.current.length > 0 ||
+        activeIdRef.current ||
+        typingSimRef.current
+      ) {
+        return;
+      }
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        executeInputRef.current('/about', true);
+        return;
+      }
+
+      await wait(450);
+      if (
+        cancelled ||
+        userInteractedRef.current ||
+        turnsRef.current.length > 0 ||
+        activeIdRef.current ||
+        typingSimRef.current
+      ) {
+        return;
+      }
+
+      typingSimRef.current = true;
+      autoTypingRef.current = true;
+      const cmd = '/about';
+      for (let i = 1; i <= cmd.length; i++) {
+        setInput(cmd.slice(0, i));
+        await wait(CLAUDE_CODE_TIMING.typeCharMs);
+        if (cancelled || userInteractedRef.current) return;
+      }
+      await wait(150);
+      if (cancelled || userInteractedRef.current) return;
+
+      autoTypingRef.current = false;
+      typingSimRef.current = false;
+      executeInputRef.current(cmd, true);
+    };
+
+    void autoRunAbout();
+    return () => {
+      cancelled = true;
+      if (autoTypingRef.current) {
+        autoTypingRef.current = false;
+        typingSimRef.current = false;
+      }
+    };
+  }, []);
+
   /** 点击命令时，模拟真人键盘逐字敲入输入框并自动回车，兼具真实感与零门槛 */
   const simulateTypeAndRun = useCallback(
     async (cmd: string) => {
-      if (busy || typingSimRef.current) return;
+      if (busy) return;
+      userInteractedRef.current = true;
+      if (autoTypingRef.current) {
+        autoTypingRef.current = false;
+        typingSimRef.current = false;
+      }
+      if (typingSimRef.current) return;
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduced) {
         executeInput(cmd);
@@ -689,6 +761,7 @@ export default function IntroTerminal() {
   );
 
   const handleInputChange = (val: string) => {
+    userInteractedRef.current = true;
     setInput(val);
     historyCursorRef.current = -1;
     if (val.startsWith('/')) {
@@ -1154,7 +1227,15 @@ export default function IntroTerminal() {
                 type="text"
                 value={input}
                 disabled={busy}
-                onFocus={() => setFocused(true)}
+                onFocus={() => {
+                  if (autoTypingRef.current) {
+                    userInteractedRef.current = true;
+                    autoTypingRef.current = false;
+                    typingSimRef.current = false;
+                    setInput('');
+                  }
+                  setFocused(true);
+                }}
                 onBlur={() => setFocused(false)}
                 onChange={(e) => handleInputChange(e.target.value)}
                 onKeyDown={handleKeyDown}

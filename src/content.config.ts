@@ -18,6 +18,8 @@ const works = defineCollection({
       highlights: z.array(z.string()).default([]),
       cover: image().optional(),
       coverAlt: z.string().optional(),
+      video: z.string().optional(),
+      videoPoster: z.string().optional(),
       repo: z.url().optional(),
       demo: z.url().optional(),
       /** GitHub Star 数。手动维护，更新时改这里 */

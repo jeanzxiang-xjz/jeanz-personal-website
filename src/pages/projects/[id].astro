@@ -17,7 +17,7 @@ interface Props {
 
 const { work } = Astro.props;
 const { Content, headings } = await render(work);
-const { title, summary, kind, role, period, stack, highlights } = work.data;
+const { title, summary, kind, role, period, stack, highlights, video, videoPoster } = work.data;
 const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 ---
 
@@ -46,7 +46,27 @@ const toc = headings.filter((heading) => heading.depth === 2 || heading.depth ==
     </header>
 
     <div class="group mt-10" data-reveal>
-      <WorkCover work={work} eager aspect="aspect-[16/10] sm:aspect-[9/4]" />
+      {
+        video ? (
+          <div class="relative aspect-video overflow-hidden rounded-2xl border bg-[#080f0d] shadow-sm">
+            <video
+              data-project-video
+              src={video}
+              poster={videoPoster}
+              controls
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              aria-label={`${title} 演示视频`}
+              class="size-full object-contain"
+            />
+          </div>
+        ) : (
+          <WorkCover work={work} eager aspect="aspect-[16/10] sm:aspect-[9/4]" />
+        )
+      }
     </div>
 
     <dl class="mt-8 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-[1fr_1.4fr]" data-reveal>
@@ -120,3 +140,18 @@ const toc = headings.filter((heading) => heading.depth === 2 || heading.depth ==
     </footer>
   </article>
 </Base>
+
+<script>
+  const syncProjectVideo = () => {
+    const video = document.querySelector<HTMLVideoElement>('[data-project-video]');
+    if (!video) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.pause();
+      return;
+    }
+    if (video.paused) {
+      void video.play().catch(() => {});
+    }
+  };
+  document.addEventListener('astro:page-load', syncProjectVideo);
+</script>

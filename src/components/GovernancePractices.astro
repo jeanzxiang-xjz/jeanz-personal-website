@@ -49,9 +49,12 @@ const splitEmphasis = (
     </summary>
     <div class="practice-body">
       <div class="practice-index" aria-label="治理实践索引" role="group">
-        {governanceGroups.map(group => (
+        {governanceGroups.map((group, idx) => (
           <div class="practice-group" role="group" aria-label={group.title}>
-            <h5>{group.title}</h5>
+            <h5>
+              <span class="group-index" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
+              <span>{group.title}</span>
+            </h5>
             {group.practices.map(practice => (
               <a href={`#practice-${practice.key}`} class="practice-choice" data-practice={practice.key}
                 aria-controls={`practice-${practice.key}`}>
@@ -113,7 +116,7 @@ const splitEmphasis = (
 <style>
   governance-practices {
     display: block;
-    margin-top: .7rem;
+    margin-top: .2rem;
     border-top: 1px solid var(--border);
     --practice-ink: color-mix(in srgb, var(--accent) 76%, var(--foreground));
     --practice-hl-line: color-mix(in srgb, var(--accent) 58%, var(--border));
@@ -130,8 +133,8 @@ const splitEmphasis = (
     align-items: center;
     justify-content: space-between;
     gap: .75rem;
-    min-height: 3.6rem;
-    padding-block: .75rem;
+    min-height: 2.75rem;
+    padding-block: .6rem;
     cursor: pointer;
     list-style: none;
   }
@@ -218,17 +221,50 @@ const splitEmphasis = (
   }
   .practice-trigger:focus-visible, .practice-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: .35rem; }
   .practice-body { container-type: inline-size; }
-  .practice-index { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
-  @container (min-width: 46rem) {
-    .practice-index { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .practice-index { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr; gap: .75rem; }
+  @container (min-width: 38rem) {
+    .practice-index { grid-template-columns: repeat(3,minmax(0,1fr)); }
   }
-  .practice-group { min-width: 0; }
-  .practice-group h5 { margin: 0 0 .45rem .45rem; color: var(--secondary-foreground); font-size: .78rem; font-weight: 600; }
-  .practice-choice { display: flex; align-items: center; width: 100%; min-height: 2.1rem; gap: .55rem; padding: .35rem .5rem; border-radius: .4rem; color: var(--foreground); font-size: .84rem; line-height: 1.45; transition: color 160ms, background-color 160ms; }
+  .practice-group {
+    min-width: 0;
+    padding: .62rem .6rem .52rem;
+    border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+    border-radius: .65rem;
+    background: color-mix(in srgb, var(--muted) 22%, var(--card));
+    transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  }
+  .practice-group:has(.practice-choice[aria-current]) {
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+    background: color-mix(in srgb, var(--accent) 3%, color-mix(in srgb, var(--muted) 22%, var(--card)));
+  }
+  .practice-group h5 {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: baseline;
+    gap: .45rem;
+    margin: 0 .1rem .42rem;
+    padding: .05rem .35rem .45rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+    color: color-mix(in srgb, var(--foreground) 78%, var(--secondary-foreground));
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .01em;
+    transition: color 180ms var(--ease-out);
+  }
+  .practice-group:has(.practice-choice[aria-current]) h5 { color: var(--foreground); }
+  .group-index {
+    font: 600 .69rem/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+    transition: color 180ms var(--ease-out);
+  }
+  .practice-group:has(.practice-choice[aria-current]) .group-index { color: var(--practice-ink); }
+  .practice-choice { position: relative; z-index: 2; display: flex; align-items: center; width: 100%; min-height: 2rem; gap: .5rem; padding: .32rem .5rem; border-radius: .4rem; color: var(--foreground); font-size: .83rem; line-height: 1.45; transition: color 160ms, background-color 160ms; }
   .choice-dot { width: .36rem; height: .36rem; border: 1px solid currentColor; border-radius: 50%; color: var(--secondary-foreground); flex: none; }
   .practice-choice[aria-current] { color: var(--practice-ink); font-weight: 600; }
   .practice-choice[aria-current] .choice-dot { background: currentColor; color: var(--practice-ink); }
-  .practice-index::before { content: ''; pointer-events: none; position: absolute; inset: 0 auto auto 0; z-index: -1; border-radius: .4rem; width: var(--pick-width, 0px); height: var(--pick-height, 0px); transform: translate(var(--pick-x, 0px), var(--pick-y, 0px)); background: var(--accent-soft); }
+  .practice-index::before { content: ''; pointer-events: none; position: absolute; inset: 0 auto auto 0; z-index: 1; border-radius: .4rem; width: var(--pick-width, 0px); height: var(--pick-height, 0px); transform: translate(var(--pick-x, 0px), var(--pick-y, 0px)); background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent); }
   .practice-index[data-moving]::before { transition: transform 200ms var(--ease-out), width 200ms var(--ease-out), height 200ms var(--ease-out); }
   @media (hover: hover) {
     .practice-trigger:hover h4,
@@ -237,7 +273,7 @@ const splitEmphasis = (
     details:not([open]) .practice-trigger:hover :global(.fold-icon) { transform: translateY(1.5px); }
     .practice-choice:not([aria-current]):hover { background: var(--muted); }
   }
-  .practice-reader { margin-top: 1.05rem; border: 1px solid var(--border); border-radius: .7rem; background: color-mix(in srgb, var(--muted) 38%, var(--card)); }
+  .practice-reader { margin-top: 1.05rem; margin-bottom: .5rem; border: 1px solid var(--border); border-radius: .7rem; background: color-mix(in srgb, var(--muted) 38%, var(--card)); }
   .practice-reader article { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(11rem,1fr); align-items: center; gap: 1rem; min-width: 0; padding: clamp(.85rem,1.4vw,1.35rem); scroll-margin-top: 6rem; }
   governance-practices[data-ready] .practice-reader { display: grid; }
   governance-practices[data-ready] article { grid-area: 1/1; }
@@ -259,14 +295,15 @@ const splitEmphasis = (
     text-decoration-skip-ink: auto;
   }
   @media (min-width: 48rem) and (max-width: 65rem) {
-    .practice-index { gap: .3rem; }
+    .practice-index { gap: .55rem; }
     .practice-reader article { grid-template-columns: minmax(0,1fr) minmax(8rem,.6fr); }
   }
   @media (max-width: 47.999rem) {
     governance-practices[data-mobile-folded] .practice-reader { display: none; }
-    .practice-index { gap: .85rem .45rem; }
-    .practice-group h5 { width: 100%; margin: .2rem 0 .25rem .4rem; }
-    .practice-choice { min-height: 2.5rem; gap: .35rem; padding-inline: .4rem; }
+    .practice-index { gap: .65rem; }
+    .practice-group { padding: .55rem .55rem .45rem; }
+    .practice-group h5 { margin: 0 .1rem .35rem; padding: .05rem .3rem .38rem; }
+    .practice-choice { min-height: 2.3rem; gap: .45rem; padding-inline: .45rem; }
     .practice-reader article { grid-template-columns: 1fr; gap: .85rem; }
     .practice-reader :global(svg) { max-width: 15rem; }
   }

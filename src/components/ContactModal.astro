@@ -124,18 +124,10 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
       <p class="mt-1.5 leading-relaxed text-secondary-foreground">
         感谢来信，我会尽快查看并回复。
       </p>
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" data-contact-copy class="btn btn-outline h-9 cursor-pointer px-3.5 text-xs">
-          复制我的邮箱
+      <div class="mt-4 flex justify-end">
+        <button type="button" data-contact-close class="btn btn-primary h-9 cursor-pointer px-4 text-xs">
+          完成
         </button>
-        <div class="flex items-center gap-2">
-          <button type="button" data-contact-again class="btn btn-outline h-9 cursor-pointer px-3.5 text-xs">
-            再写一封
-          </button>
-          <button type="button" data-contact-close class="btn btn-primary h-9 cursor-pointer px-3.5 text-xs">
-            完成
-          </button>
-        </div>
       </div>
     </div>
   </div>
@@ -180,7 +172,6 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
       submitBtn: dialog.querySelector<HTMLButtonElement>('[data-contact-submit]'),
       feedback: dialog.querySelector<HTMLElement>('[data-contact-feedback]'),
       successBox: dialog.querySelector<HTMLElement>('[data-contact-success]'),
-      copyBtn: dialog.querySelector<HTMLButtonElement>('[data-contact-copy]'),
       nameInput: dialog.querySelector<HTMLInputElement>('input[name="name"]'),
     };
   };
@@ -241,26 +232,6 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
         if (target.closest('[data-contact-close]') || event.target === els.dialog) {
           els.dialog.close();
           return;
-        }
-
-        // 3. 再写一封
-        if (target.closest('[data-contact-again]')) {
-          els.form?.reset();
-          resetModal();
-          requestAnimationFrame(() => els.nameInput?.focus({ preventScroll: true }));
-          return;
-        }
-
-        // 4. 复制邮箱
-        const copyBtn = target.closest<HTMLButtonElement>('[data-contact-copy]');
-        if (copyBtn) {
-          const email = els.dialog.dataset.contactEmail ?? '';
-          navigator.clipboard?.writeText(email).then(() => {
-            copyBtn.textContent = '已复制邮箱';
-            setTimeout(() => {
-              copyBtn.textContent = '复制我的邮箱';
-            }, 1800);
-          });
         }
       },
       true,
