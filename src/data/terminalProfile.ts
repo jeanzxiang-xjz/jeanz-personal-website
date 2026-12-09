@@ -308,7 +308,7 @@ export const SCRIPTED_REPLIES: ScriptedReply[] = [
   {
     key: 'skills',
     command: '/skills',
-    aliases: ['/stack', '/tech'],
+    aliases: ['/skill', '/stack', '/tech'],
     description: '技术栈选型雷达 — 分布式底座与现代全栈 AI',
     category: 'profile',
     spinnerVerb: 'Verifying',
@@ -324,16 +324,16 @@ export const SCRIPTED_REPLIES: ScriptedReply[] = [
           '[01 微服务与分布式] Java · Spring Boot/Cloud · Spring Cloud Gateway · SOFAStack · Nacos · RocketMQ · Kafka\n' +
           '[02 存储与高并发缓存] MySQL · Oracle · 阿里云 RDS · SQLite · Redis · Caffeine · HBase · Elasticsearch\n' +
           '[03 AI 与智能体工程] Claude Code · Codex CLI · Agy CLI · Grok Build · Cursor · DeepWiki · Obsidian · Notion · Orca · OpenClaw\n' +
-          '[04 现代 VibeCoding 全栈] TypeScript · React · Next.js · Astro · Vite · Tailwind CSS · Node.js · Python\n' +
+          '[04 现代 VibeCoding 全栈] TypeScript · React · T3 / Next.js · Astro · Vite · Tailwind CSS · Node.js · Python\n' +
           '[05 云基建与运维] 阿里云 · 华为云 · Linux · Nginx · Caddy · systemd · Git / rsync · pytest',
       },
     ],
     answer:
       '我的技术选型原则只有一条：**看场景选最称手的兵器，绝不为简历堆砌复杂架构**。\n\n' +
       '- **超大规模企业级链路**：熟稔 `Java`、`Spring Cloud Gateway`、`SOFAStack`、`RocketMQ/Kafka`、`Redis/MySQL`，擅长解决高并发流量洪峰、缓存一致性与跨网安全隔离。\n' +
-      '- **独立产品与 AI 智能体**：围绕智能编码助手、代码知识工程（`DeepWiki` / `Obsidian` / `Notion`）与多 Agent 编排构建研发流，配合 `Python`、`SQLite`、`React`、`Astro` 与 `Tailwind CSS`，单机即可稳定自托管全套服务。',
+      '- **AI 智能体与现代全栈**：围绕智能编码助手、代码知识工程（`DeepWiki` / `Obsidian` / `Notion`）与多 Agent 编排搭建研发流，配合 `Java`、`Python`、`T3/Next.js` 等现代全栈，构建端到端安全、模块化和高开发效率的企业级服务。',
     link: { label: '浏览首页交互式技术栈矩阵', href: '/#stack' },
-    keywords: ['skills', 'stack', 'tech', '技术栈', '技能', 'java', 'python', 'react', 'astro', 'spring', 'redis'],
+    keywords: ['skills', 'skill', 'stack', 'tech', '技术栈', '技能', 'java', 'python', 't3', 'nextjs', 'next.js', 'react', 'astro', 'spring', 'redis'],
   },
   {
     key: 'contact',
