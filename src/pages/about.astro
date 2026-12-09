@@ -10,12 +10,23 @@ import photoB from '../assets/about-2.jpg';
 import { experience, site, skillGroups } from '../data/site';
 import { getWorks } from '../lib/content';
 import { emphasize } from '../lib/format';
+import { getProfileFaqs } from '../lib/geo';
+import { buildAboutGraph, normalizeOrigin } from '../lib/seo';
 
 const works = await getWorks();
+const faqs = getProfileFaqs();
 const totalSkills = skillGroups.reduce((sum, group) => sum + group.items.length, 0);
+const pageDescription = `${site.cnName}（${site.handle}）的个人简介、工程履历、技术栈选型与实践思考。`;
+const jsonLd = buildAboutGraph(normalizeOrigin(Astro.site), faqs);
 ---
 
-<Base title="关于与履历" titleSuffix={site.cnName} description={`${site.cnName}的完整履历：${site.roles.join('、')}。`}>
+<Base
+  title="关于与履历"
+  type="profile"
+  image="/og/about.png"
+  description={pageDescription}
+  jsonLd={jsonLd}
+>
   <article class="container-page max-w-[52rem] py-12 sm:py-16">
     <header class="flex flex-col gap-6 sm:flex-row sm:items-center" data-reveal>
       <Image
@@ -27,7 +38,10 @@ const totalSkills = skillGroups.reduce((sum, group) => sum + group.items.length,
         class="size-24 rounded-3xl border object-cover"
       />
       <div class="min-w-0 flex-1">
-        <h1 class="type-page-title text-foreground">{site.cnName}</h1>
+        <h1 class="type-page-title flex flex-wrap items-baseline gap-x-2.5 text-foreground">
+          <span>{site.cnName}</span>
+          <span class="font-mono text-base font-medium tracking-normal text-muted-foreground sm:text-lg">{site.handle}</span>
+        </h1>
         <p class="mt-1 text-lg leading-[1.45] text-secondary-foreground">{site.roles.join('｜')}</p>
         <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
           <li class="flex items-center gap-1.5"><Icon name="pin" class="size-3.5" />{site.location}</li>
@@ -55,7 +69,7 @@ const totalSkills = skillGroups.reduce((sum, group) => sum + group.items.length,
 
     <section class="mt-10" data-reveal>
       <p class="text-pretty text-lg leading-relaxed">
-        你好，我是{site.cnName}，一名热爱生活的软件工程师、独立开发者与开源探索者。我有八年后端开发、系统架构与微服务治理的经验，先后任职国家电网和蚂蚁支付宝。现在独立做产品，从设计、实现到上线都由一个人完成。
+        你好，我是{site.cnName}，一名热爱生活的软件工程师、独立开发者与开源探索者。我有八年后端开发、系统架构与微服务治理的经验，现在独立做自己喜欢的产品，从设计、实现到上线都由一个人完成。
       </p>
       <p class="mt-4 text-pretty text-muted-foreground">
         我始终相信“{site.motto}”。对我而言，编程是一种让生活变得更轻盈、有趣的创造方式。
@@ -198,6 +212,49 @@ const totalSkills = skillGroups.reduce((sum, group) => sum + group.items.length,
         }
       </ul>
     </section>
+
+    {
+      faqs.length > 0 && (
+        <section id="faq" class="mt-12" data-no-print>
+          <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2" data-reveal>
+            <h2 class="type-section-title text-foreground">工程实践与交流</h2>
+            <span class="text-xs text-muted-foreground">平时常和朋友与同行聊到的几个具体问题</span>
+          </div>
+          <div class="grid gap-2.5">
+            {faqs.map((faq) => (
+              <details
+                id={faq.id}
+                class="group rounded-2xl border bg-card/45 px-5 py-3.5 transition-colors hover:bg-card/75 open:border-border open:bg-card"
+                data-reveal
+              >
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[0.9375rem] font-medium text-foreground select-none [&::-webkit-details-marker]:hidden">
+                  <span>{faq.question}</span>
+                  <Icon
+                    name="chevron-down"
+                    class="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
+                  />
+                </summary>
+                <div
+                  class="mt-3 space-y-2.5 border-t pt-3 text-[0.9375rem] leading-[1.78] text-foreground/80"
+                  set:html={faq.answerHtml}
+                />
+                {faq.link && (
+                  <div class="mt-2.5 pt-0.5">
+                    <a
+                      href={faq.link.href}
+                      class="inline-flex items-center gap-1 text-xs font-medium text-accent transition-opacity hover:opacity-85"
+                    >
+                      <span>{faq.link.label}</span>
+                      <Icon name="arrow-right" class="size-3.5" />
+                    </a>
+                  </div>
+                )}
+              </details>
+            ))}
+          </div>
+        </section>
+      )
+    }
 
     <section class="mt-12" data-no-print>
       <h2 class="type-section-title mb-5 text-foreground" data-reveal>代码之外</h2>

@@ -1,0 +1,48 @@
+---
+import { Image } from 'astro:assets';
+import avatar from '../assets/avatar.jpg';
+import { site } from '../data/site';
+import Icon from './Icon.astro';
+---
+
+<aside
+  class="mt-12 rounded-2xl border bg-card/50 px-5 py-4 sm:px-6 sm:py-5"
+  aria-label="作者附言"
+  data-no-print
+  data-reveal
+>
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-start gap-3.5 sm:items-center">
+      <a href="/about" class="shrink-0" aria-label={`关于${site.cnName}`}>
+        <Image
+          src={avatar}
+          alt={`${site.cnName}（${site.handle}）`}
+          width={96}
+          height={96}
+          class="size-11 rounded-full border object-cover transition-transform duration-200 hover:scale-105"
+        />
+      </a>
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-baseline gap-x-2">
+          <a href="/about" class="text-[0.95rem] font-semibold text-foreground transition-colors hover:text-accent">
+            {site.cnName}
+          </a>
+          <span class="font-mono text-xs text-muted-foreground">@{site.handle}</span>
+        </div>
+        <p class="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">
+          感谢读到这里。平时喜欢折腾后端系统、AI 工具落地与让生活更轻盈的小产品——如果文中的思路对你有启发，或有不同想法，随时欢迎交流。
+        </p>
+      </div>
+    </div>
+
+    <div class="flex shrink-0 flex-wrap items-center gap-2 sm:self-center">
+      <a href="/about" class="btn btn-outline h-8.5 px-3 text-xs">
+        <span>关于我</span>
+      </a>
+      <button type="button" data-contact-open class="btn btn-outline h-8.5 cursor-pointer px-3 text-xs">
+        <Icon name="mail" class="size-3.5 text-accent" />
+        <span>写信聊聊</span>
+      </button>
+    </div>
+  </div>
+</aside>

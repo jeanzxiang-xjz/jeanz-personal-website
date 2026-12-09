@@ -2,12 +2,13 @@
 # 构建并把 dist/ 同步到服务器。
 #
 # 用法：
-#   SITE_URL=https://your-domain.com DEPLOY_HOST=root@1.2.3.4 ./scripts/deploy.sh
+#   DEPLOY_HOST=root@1.2.3.4 ./scripts/deploy.sh
+#   SITE_URL=https://me.jeanzcfo.cn INDEXNOW_KEY=你的密钥 DEPLOY_HOST=root@1.2.3.4 ./scripts/deploy.sh
 #
-# 可选：DEPLOY_PATH（默认 /var/www/jeanz-site）
+# 可选：SITE_URL（默认 https://me.jeanzcfo.cn）、DEPLOY_PATH（默认 /var/www/jeanz-site）、INDEXNOW_KEY
 set -euo pipefail
 
-: "${SITE_URL:?请设置 SITE_URL，例如 https://your-domain.com}"
+SITE_URL="${SITE_URL:-https://me.jeanzcfo.cn}"
 : "${DEPLOY_HOST:?请设置 DEPLOY_HOST，例如 root@1.2.3.4}"
 DEPLOY_PATH="${DEPLOY_PATH:-/var/www/jeanz-site}"
 
@@ -29,9 +30,15 @@ fi
 
 echo "==> 构建（SITE_URL=$SITE_URL）"
 SITE_URL="$SITE_URL" pnpm build
+SITE_URL="$SITE_URL" node scripts/ping-indexnow.mjs --prepare
 
 echo "==> 同步到 $DEPLOY_HOST:$DEPLOY_PATH"
 ssh "$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
 rsync -az --delete --human-readable ${RSYNC_EXTRA_ARGS[@]+"${RSYNC_EXTRA_ARGS[@]}"} dist/ "$DEPLOY_HOST:$DEPLOY_PATH/"
+
+if [[ -n "${INDEXNOW_KEY:-}" ]]; then
+  echo "==> 向 IndexNow (Bing / ChatGPT Search) 推送最新 URL"
+  SITE_URL="$SITE_URL" INDEXNOW_KEY="$INDEXNOW_KEY" node scripts/ping-indexnow.mjs --submit
+fi
 
 echo "==> 完成：$SITE_URL"

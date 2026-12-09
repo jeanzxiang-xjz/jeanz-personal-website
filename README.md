@@ -71,9 +71,9 @@ src/
     posts/                       博客文章（Markdown / MDX）
   content.config.ts              作品与文章的字段校验定义
   data/                          全站个人信息、技术栈、终端配置与 Token 兜底快照
-  layouts/Base.astro             公共布局：SEO 元信息、导航、页脚、首屏防闪主题切换
-  lib/                           内容读取、格式化、Token 清洗归一化与前端交互脚本
-  pages/                         路由：/、/about、/projects、/blog、/rss.xml、/robots.txt
+  layouts/Base.astro             公共布局：SEO/GEO 元信息、JSON-LD 注入、导航、页脚、防闪主题切换
+  lib/                           内容读取、SEO 知识图谱、GEO 语料编译、sharp 动态 OG 图与交互脚本
+  pages/                         路由：/、/about、/projects、/blog、/llms.txt、/llms-full.txt、/og/*.png、/rss.xml、/robots.txt
   styles/global.css              双主题设计变量、基础排版与正文样式
 public/                          原样输出的静态资源：favicon.svg、og.png、resume.pdf
 deploy/
@@ -82,8 +82,9 @@ deploy/
   contact.env.example            服务端联系服务环境变量模板
   jeanz-contact.service          systemd 守护进程单元配置
 scripts/
-  deploy.sh                      一键同步 Token 快照、构建并 rsync 发布到 ECS
+  deploy.sh                      一键同步 Token 快照、构建、推送 IndexNow 并 rsync 发布到 ECS
   dev-contact-plugin.mjs         本地 pnpm dev 内置的 /api/contact 联调中间件
+  ping-indexnow.mjs              零依赖 IndexNow 主动索引推送脚本（Bing / ChatGPT Search）
   sync-token-activity.mjs        零依赖的 tokens.ci 数据拉取与脱敏落盘脚本
 ```
 
@@ -95,6 +96,7 @@ scripts/
 - **读写分离的 Token 热力图**：`sync-token-activity.mjs` 拉取上游数据后立即剔除 `cost` / `totalCost` 等金额字段并原子落盘为静态 JSON，既将 `TOKENS_CI_READ_TOKEN` 严格隔离在服务端/构建侧，又让线上页面以毫秒级读取同域静态文件。
 - **自托管飞书联系通道**：站内联系弹窗通过同域 `/api/contact` 反代至本机 Python 标准库服务，具备蜜罐防刷、双层滑动窗口限流、本地 JSONL 防丢账本与飞书卡片推送，提交异常时自动降级为预填系统邮件。
 - **面向国内网络优化**：只调用系统原生中英文字体，不加载任何第三方字体、外链脚本或境外运行时接口；支持 Astro `ClientRouter` 视图过渡、系统「减少动效」偏好与 `/about` 履历页专用打印样式。
+- **全自动 SEO & GEO（生成式引擎优化）基建**：构建期从单一数据源自动编译全站 `Schema.org (JSON-LD)` 个人实体知识图谱（`Person` / `ProfilePage` / `SoftwareSourceCode` / `TechArticle` / `FAQPage`）、符合 `llmstxt.org` 规范的 `/llms.txt` 与 `/llms-full.txt` 单文件全景档案、基于 `sharp` 渲染的文章与作品专属 `1200×630` OG 分享卡片、全文 RSS 以及 `IndexNow` 发布即推送能力。
 
 ## 部署到云服务器（ECS + Nginx / Caddy）
 
@@ -120,8 +122,10 @@ sudo systemctl daemon-reload && sudo systemctl enable --now jeanz-contact
 在本机配置好 SSH 免密登录后执行：
 
 ```bash
-SITE_URL=https://your-domain.com DEPLOY_HOST=root@服务器IP ./scripts/deploy.sh
+SITE_URL=https://me.jeanzcfo.cn DEPLOY_HOST=root@服务器IP ./scripts/deploy.sh
 ```
+
+如需在每次发布后自动通知 Bing / ChatGPT Search 秒级抓取更新，可在环境变量中附加 `INDEXNOW_KEY=你的8至128位随机字母数字密钥`（脚本会在 `rsync` 前自动生成验证文件并在同步完成后主动推送全站 URL）。
 
 脚本会依次尝试刷新最新 Token 快照、以正式 `SITE_URL` 执行类型检查与静态构建（确保 sitemap、RSS 与 canonical 链接准确），并通过 `rsync` 增量同步 `dist/` 到服务器。
 

@@ -4,15 +4,32 @@
  */
 
 export const site = {
-  /** 页面上显示的名字。想用中文真名，直接改这里 */
+  /** 正式线上域名（构建期亦可通过 SITE_URL 环境变量覆盖） */
+  url: 'https://me.jeanzcfo.cn',
+  /** 页面上显示的短名字。想用中文真名，直接改这里 */
   name: 'Jeanz',
   cnName: '向竞之',
   handle: 'JeanzXiang',
-  /** 浏览器标题与搜索结果里的默认标题、描述 */
-  title: 'Jeanz · 后端架构师｜全栈AI开发者',
+  /** 浏览器标题与搜索结果里的默认标题、描述（平实克制，聚焦工程实践与创造） */
+  title: '向竞之 (JeanzXiang) · 后端架构师｜全栈AI开发者',
   description:
-    '你好，我是向竞之。八年后端与系统架构经验，现在是全栈开发。一个人把产品从需求梳理、UI/UX 设计、开发落地到云基础设施搭建上线。',
+    '你好，我是向竞之（JeanzXiang），常驻长沙的软件工程师与独立开发者。八年后端开发与系统架构经验，现专注于 AI 智能体落地、全栈产品设计与工程实践分享。',
   roles: ['后端架构师', '全栈AI开发者'],
+  keywords: [
+    '向竞之',
+    'JeanzXiang',
+    'Jeanz',
+    '后端架构师',
+    '全栈AI开发者',
+    'Java架构师',
+    'AI Agent开发',
+    '独立开发者',
+    'My CFO Agent',
+    '微服务治理',
+    '高并发架构',
+    'Vibe Coding',
+    '远程开发者',
+  ],
   motto: 'Open minds build better Product.',
   location: '长沙',
   /** 首屏头像旁的状态胶囊。留空字符串则不显示 */
@@ -26,6 +43,13 @@ export const site = {
   icp: '',
   /** 访问统计（自托管 Umami 等）。两项都填了才会加载脚本 */
   analytics: { src: '', websiteId: '' },
+  /** 搜索引擎站长平台验证与 IndexNow 主动推送密钥（亦可由构建环境变量注入） */
+  verification: {
+    google: '',
+    bing: '',
+    baidu: '',
+    indexNowKey: '',
+  },
   /** tokens.ci AI Token 消耗热力图数据源（本地静态缓存 + 定时任务异步更新） */
   tokensCi: {
     username: 'jeanzxiang-xjz',

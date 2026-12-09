@@ -1,12 +1,25 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
+import { site } from '../../data/site';
 import { formatDate, getPosts, isoDate } from '../../lib/content';
+import { buildCollectionGraph, normalizeOrigin } from '../../lib/seo';
 
 const posts = await getPosts();
+const pageDescription = `${site.cnName}（${site.handle}）关于高并发系统架构、多 Agent 协同研发工作流、Vibe Coding 与独立产品交付的实战文章。`;
+const jsonLd = buildCollectionGraph(normalizeOrigin(Astro.site), {
+  title: '文章',
+  description: pageDescription,
+  path: '/blog/',
+  items: posts.map((post) => ({
+    name: post.data.title,
+    description: post.data.description,
+    path: `/blog/${post.id}/`,
+  })),
+});
 ---
 
-<Base title="文章" description="技术沉淀、工程思考与一些工具心得。">
+<Base title="文章" description={pageDescription} jsonLd={jsonLd}>
   <section class="container-page py-12 sm:py-16">
     <header class="mb-10 flex flex-wrap items-end justify-between gap-4" data-reveal>
       <div>

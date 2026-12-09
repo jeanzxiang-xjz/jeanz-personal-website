@@ -9,12 +9,14 @@ import SectionHeading from '../components/SectionHeading.astro';
 import PostCard from '../components/PostCard.astro';
 import Contact from '../components/Contact.astro';
 import { getPosts, getWorks } from '../lib/content';
+import { buildHomeGraph, normalizeOrigin } from '../lib/seo';
 
 const works = await getWorks();
 const posts = (await getPosts()).slice(0, 3);
+const jsonLd = buildHomeGraph(normalizeOrigin(Astro.site), works);
 ---
 
-<Base>
+<Base type="profile" jsonLd={jsonLd}>
   <Hero />
   <Career />
   <capability-explorer class="block" data-nav-region="stack">

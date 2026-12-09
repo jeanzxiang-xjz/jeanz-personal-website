@@ -1,8 +1,10 @@
 ---
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
 import Icon from '../../components/Icon.astro';
 import { estimateReadingTime, formatDate, getPosts, isoDate, type Post } from '../../lib/content';
+import { buildArticleGraph, normalizeOrigin } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -18,9 +20,22 @@ const { Content, headings } = await render(post);
 const { title, description, pubDate, updatedDate, tags, draft } = post.data;
 const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 const minutes = estimateReadingTime(post.body);
+const origin = normalizeOrigin(Astro.site);
+const ogImagePath = `/og/blog/${post.id}.png`;
+const jsonLd = buildArticleGraph(origin, post, `${origin}${ogImagePath}`);
 ---
 
-<Base title={title} description={description} type="article">
+<Base
+  title={title}
+  description={description}
+  type="article"
+  image={ogImagePath}
+  imageAlt={`${title} — 向竞之 (JeanzXiang)`}
+  publishedTime={pubDate.toISOString()}
+  modifiedTime={(updatedDate ?? pubDate).toISOString()}
+  tags={tags}
+  jsonLd={jsonLd}
+>
   <div
     class="pointer-events-none fixed top-0 left-0 z-[60] h-[2px] w-0 bg-gradient-to-r from-grad-from to-grad-to transition-[width] duration-75"
     data-reading-progress
@@ -87,7 +102,9 @@ const minutes = estimateReadingTime(post.body);
         <Content />
       </div>
 
-      <footer class="mt-14 flex flex-wrap items-center justify-between gap-4 border-t pt-8 text-sm" data-no-print data-reveal>
+      <AuthorCard />
+
+      <footer class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-8 text-sm" data-no-print data-reveal>
         <a
           href="/blog"
           class="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"

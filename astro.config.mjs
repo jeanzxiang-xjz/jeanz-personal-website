@@ -6,14 +6,33 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { devContactPlugin } from './scripts/dev-contact-plugin.mjs';
 
-// 正式域名：构建时用环境变量传入，例如 SITE_URL=https://your-domain.com pnpm build
-// sitemap、RSS 和 canonical 链接都依赖它
-const site = process.env.SITE_URL ?? 'https://example.com';
+// 正式域名：默认使用 https://me.jeanzcfo.cn，亦可在构建时通过 SITE_URL 覆盖
+// sitemap、RSS、JSON-LD、llms.txt 和 canonical 链接均依赖它
+const DEFAULT_SITE_URL = 'https://me.jeanzcfo.cn';
+const site = (process.env.SITE_URL?.trim() || DEFAULT_SITE_URL).replace(/\/+$/, '');
+
+if (process.argv.includes('build') && /example\.com/i.test(site)) {
+  throw new Error(`SITE_URL 不能使用占位域名 (${site})，请配置正式线上域名。`);
+}
 
 // https://astro.build/config
 export default defineConfig({
   site,
-  integrations: [react(), mdx(), sitemap()],
+  integrations: [
+    react(),
+    mdx(),
+    sitemap({
+      filter: (page) => !/\/404\/?$/.test(page),
+      serialize(item) {
+        const { pathname } = new URL(item.url);
+        if (pathname === '/') return { ...item, priority: 1.0 };
+        if (['/about/', '/projects/', '/blog/'].includes(pathname)) {
+          return { ...item, priority: 0.9 };
+        }
+        return { ...item, priority: 0.8 };
+      },
+    }),
+  ],
   vite: {
     plugins: [tailwindcss(), devContactPlugin()],
   },

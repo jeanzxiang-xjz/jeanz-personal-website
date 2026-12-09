@@ -11,6 +11,7 @@
     "check": "astro check",
     "build": "astro check && astro build",
     "sync:tokens": "node scripts/sync-token-activity.mjs",
+    "seo:ping": "node scripts/ping-indexnow.mjs --submit",
     "contact:dev": "python3 deploy/contact-server.py",
     "preview": "astro preview",
     "astro": "astro"
