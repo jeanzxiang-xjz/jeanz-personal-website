@@ -1,0 +1,109 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  url: string;
+  code: string;
+  badge?: string;
+  note?: string;
+}
+
+const {
+  url,
+  code,
+  badge = '公测阶段',
+  note = '目前已在公测阶段，觉得不错、想要抢先体验的朋友，可随时私信我提供邀请码。',
+} = Astro.props;
+---
+
+<aside class="not-prose card my-6 overflow-hidden rounded-2xl border bg-card p-5 sm:p-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center gap-1.5 rounded-full border bg-muted/60 px-2.5 py-1 text-xs font-medium text-foreground">
+        <span class="size-1.5 rounded-full bg-positive" aria-hidden="true" />
+        {badge}
+      </span>
+      <span class="font-mono text-xs tracking-wide text-muted-foreground">/ LIVE DEMO</span>
+    </div>
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn btn-primary h-9 px-4 text-xs sm:text-sm"
+    >
+      <Icon name="globe" class="size-3.5" />
+      <span>前往在线体验</span>
+      <Icon name="arrow-right" class="size-3.5" />
+    </a>
+  </div>
+
+  <div class="mt-4 grid gap-3.5 rounded-xl border bg-muted/40 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-5">
+    <div class="min-w-0">
+      <p class="text-xs text-muted-foreground">演示地址</p>
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mt-1 inline-block max-w-full break-all font-mono text-sm font-medium text-foreground underline decoration-accent/55 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+      >
+        {url}
+      </a>
+    </div>
+
+    <div class="sm:border-l sm:pl-5">
+      <p class="text-xs text-muted-foreground">体验码</p>
+      <div class="mt-1 flex items-center gap-2">
+        <code class="rounded-lg border bg-background px-2.5 py-1 font-mono text-sm font-semibold tracking-wide text-accent">
+          {code}
+        </code>
+        <button
+          type="button"
+          data-copy-code={code}
+          aria-label={`复制体验码 ${code}`}
+          class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border bg-background px-2.5 text-xs font-medium text-secondary-foreground transition-colors hover:border-accent/40 hover:text-foreground"
+        >
+          <span data-copy-label>复制</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {
+    note && (
+      <div class="mt-4 flex flex-col gap-2.5 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-sm leading-relaxed text-secondary-foreground">{note}</p>
+        <a
+          href="/#contact"
+          data-contact-open
+          class="inline-flex shrink-0 items-center gap-1.5 self-start text-xs font-semibold text-accent transition-colors hover:text-foreground sm:self-center"
+        >
+          <Icon name="mail" class="size-3.5" />
+          <span>私信获取邀请码</span>
+          <Icon name="arrow-right" class="size-3" />
+        </a>
+      </div>
+    )
+  }
+</aside>
+
+<script>
+  const COPY_BOUND_KEY = '__demoCodeCopyBound';
+  if (!(window as unknown as Record<string, boolean>)[COPY_BOUND_KEY]) {
+    (window as unknown as Record<string, boolean>)[COPY_BOUND_KEY] = true;
+    document.addEventListener('click', (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-copy-code]');
+      if (!btn) return;
+      const code = btn.dataset.copyCode;
+      if (!code) return;
+      const label = btn.querySelector<HTMLElement>('[data-copy-label]');
+      navigator.clipboard?.writeText(code).then(() => {
+        if (label) label.textContent = '已复制';
+        btn.classList.add('text-positive', 'border-positive/40');
+        window.setTimeout(() => {
+          if (label) label.textContent = '复制';
+          btn.classList.remove('text-positive', 'border-positive/40');
+        }, 1800);
+      });
+    });
+  }
+</script>

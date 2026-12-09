@@ -5,21 +5,24 @@ kind: product
 role: 独立完成产品设计、前后端开发、部署与开源维护
 stack: [Python, SQLite, DeepSeek, RapidOCR, React 19, ONNX Runtime, Pillow, macOS Vision, 阿里云 OCR, iOS 快捷指令, Vite, Caddy]
 highlights:
-  - 支付后点一下 iPhone 快捷指令，一键入账，成功消息立即通知
+  - 支付后点一下 iPhone 快捷指令，一键入账，立即通知
   - 自带各类 OCR，免费识别账单，自动分类，无需手动
-  - 直接用一句话问账本，回答基于真实数据
+  - 可向账本提问，回答基于真实数据
   - 一人一库，账本物理隔离；同一张账单传几次都只记一笔
 cover: ../../assets/works/my-cfo-brain-poster.webp
 coverAlt: My CFO Brain 钞票雕版纹样墨绿色海报，花边徽章圆框中的白发像素 CFO 戴着黑框眼镜，身穿电路纹西装，手举一枚 ₿ 硬币。
 video: /videos/my-cfo-agent-demo.mp4
 videoPoster: /videos/my-cfo-agent-poster.jpg
 repo: https://github.com/jeanzxiang-xjz/my-cfo-agent
+demo: https://demo.jeanzcfo.cn/
+demoCode: money
 stars: 119
 featured: true
 order: 1
 ---
 
 import ArchLayers from '../../components/ArchLayers.astro';
+import DemoAccessCard from '../../components/DemoAccessCard.astro';
 
 ## 为什么做它
 
@@ -100,7 +103,20 @@ import ArchLayers from '../../components/ArchLayers.astro';
 
 ## 试一试
 
-项目以 MIT 协议开源，自带 Demo 模式：不需要注册、不需要 API Key，用一份内置的虚构账本就能看到完整界面。
+### 在线体验（公测阶段）
+
+无需本地部署，可以直接打开线上演示环境体验完整流程：
+
+<DemoAccessCard
+  url="https://demo.jeanzcfo.cn/"
+  code="money"
+  badge="公测中"
+  note="目前已在公测阶段，觉得不错、想要抢先体验的朋友，可随时私信我提供邀请码。"
+/>
+
+### 本地运行 Demo 模式
+
+项目以 MIT 协议开源，也支持本地一键启动 Demo 模式：不需要注册、不需要 API Key，用一份内置的虚构账本就能看到完整界面。
 
 ```bash
 git clone https://github.com/jeanzxiang-xjz/my-cfo-agent.git

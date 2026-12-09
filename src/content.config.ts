@@ -22,6 +22,7 @@ const works = defineCollection({
       videoPoster: z.string().optional(),
       repo: z.url().optional(),
       demo: z.url().optional(),
+      demoCode: z.string().optional(),
       /** GitHub Star 数。手动维护，更新时改这里 */
       stars: z.number().int().optional(),
       featured: z.boolean().default(false),

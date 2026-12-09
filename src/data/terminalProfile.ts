@@ -111,7 +111,7 @@ export const terminalProfile = {
   ],
   starterTips: [
     { cmd: '/about', desc: '一句话认识我 — 定位、现状与工程信条' },
-    { cmd: '/experience', desc: '8 年后端履历 — 国家电网 · 蚂蚁支付宝 · 独立开发' },
+    { cmd: '/experience', desc: '生涯履历 — 国家电网 · 蚂蚁支付宝 · 独立开发' },
     { cmd: '/cfo', desc: '开源作品 — My CFO Agent 自动入账、可对话私人账本' },
     { cmd: '/workflow', desc: 'AI 研发流 — 单人 + 多 Agent 协同交付飞轮' },
     { cmd: '/skills', desc: '技术选型雷达 — 分布式底座与全栈 AI 工具链' },
@@ -214,7 +214,7 @@ export const SCRIPTED_REPLIES: ScriptedReply[] = [
       '我的工程底色来自两段大体量系统的打磨，以及现在的独立全栈经验：\n\n' +
       '1. **蚂蚁集团 · 支付宝（2023–2026）**：负责支付宝首页 `短视频内容供给板块`。输出 **内容圈选平台 与 热点推送平台**，支撑站外爆款视频内容引入与首刷 Top10 推荐，彻底解放运营人力，实现 **热点小时级自动上线**。\n\n' +
       '2. **国家电网（2018–2023）**：国民应用 **「网上国网」App** 架构组成员，负责 **800 万日活企业级微服务网关 与 内外网请求穿透底座**（响应 `<200ms`），也负责活动日驻场保障，护航全国 22 省单日峰值 **97.32 万笔 (2.4 亿元) ** 民生电力缴费。\n\n' +
-      '3. **独立全栈开发（2026–至今）**：独立开发个人消费智能体 **My CFO Agent**，让支付后的账单自动归类，变成能分析、能追问的个人现金流系统，已开源。',
+      '3. **独立全栈开发（2026–至今）**：独立开发个人消费智能体 **My CFO Agent**，让支付后的账单自动归类，变成能分析、能追问的个人现金流系统，已上线公测。',
     link: { label: '跳转到首页工程履历详情', href: '/#career' },
     keywords: ['履历', '经历', '工作', '支付宝', '蚂蚁', '国网', '国家电网', '高并发', '网关', '架构', 'experience', 'career'],
   },
@@ -232,24 +232,28 @@ export const SCRIPTED_REPLIES: ScriptedReply[] = [
         id: 'read-cfo',
         tool: 'Read',
         arg: 'projects/my-cfo-agent/README.md',
-        result: 'Read 3 core capabilities',
+        result: 'Read 3 core capabilities & live demo',
         detail:
           '01 入账流水线 : iOS 快捷指令直传 → Pillow 预处理 + 可插拔 OCR（RapidOCR / ONNX Runtime / macOS Vision / 阿里云 OCR）→ 单号幂等写 SQLite\n' +
           '02 可对话账本 : bill_store.py + DeepSeek → 注入裁剪后当期汇总与近期流水\n' +
-          '03 一人一库   : tenancy.py → 独立 SQLite 账本目录，截图与 OCR 原文物理隔离',
+          '03 一人一库   : tenancy.py → 独立 SQLite 账本目录，截图与 OCR 原文物理隔离\n' +
+          '04 在线演示   : https://demo.jeanzcfo.cn/（体验码：money｜公测阶段，私信可提供邀请码）',
       },
     ],
     answer:
-      '**My CFO Agent** 是我独立设计并开源的私人财务智能体（已获 **100+ GitHub Stars**）。它把记账缩短成一个动作：**支付后点一下 iPhone 快捷指令，截图自动入账并弹通知**。\n\n' +
+      '**My CFO Agent** 是我独立设计并开源的私人财务智能体（已获 **100+ GitHub Stars**），现已上线公测。它把记账缩短成一个动作：**支付后点一下 iPhone 快捷指令，截图自动入账并弹通知**。\n\n' +
       '### 功能上它做了三件事：\n\n' +
       '1. **全自动入账流水线**\n' +
       '由 `iOS 快捷指令` 经 `HTTPS` 直传截图，后端经 `Pillow` 预处理后交由可插拔 OCR 层识别（默认基于 `ONNX Runtime` 本机跑 `RapidOCR`，亦支持 `macOS Vision` 与 `阿里云 OCR` 切换），再经规则解析金额/时间/商户、按交易单号幂等写入 `SQLite`，**全程零 Token 成本，重复上传也不会记重**。\n\n' +
       '2. **可对话的账本**\n' +
       '接入 `DeepSeek`，直接问「这个月最大的支出是什么」「最近外卖是不是点多了」，回答基于真实账本数据；服务端只注入裁剪过的当期汇总与近期流水，**既保护隐私又算得准账**。\n\n' +
       '3. **一人一库的私人账本**\n' +
-      '每个用户独立一个 `SQLite` 账本目录，截图与 `OCR` 原文物理隔离存放，每笔流水都能回溯原始截图；**备份、迁移、注销都只是操作一个文件夹**。',
+      '每个用户独立一个 `SQLite` 账本目录，截图与 `OCR` 原文物理隔离存放，每笔流水都能回溯原始截图；**备份、迁移、注销都只是操作一个文件夹**。\n\n' +
+      '### 在线体验与公测：\n\n' +
+      '- **演示地址**：https://demo.jeanzcfo.cn/（体验码：`money`）\n' +
+      '- **抢先体验**：目前已在 **公测阶段**，觉得不错、想要抢先体验的朋友，可随时私信我提供邀请码（也可输入 `/contact` 联系我）。',
     link: { label: '查看 My CFO Agent 项目详情与架构拆解', href: '/projects/my-cfo-brain' },
-    keywords: ['cfo', '作品', '项目', '开源', '记账', '账单', 'ocr', 'sqlite', 'deepseek', 'project', 'projects'],
+    keywords: ['cfo', '作品', '项目', '开源', '记账', '账单', 'ocr', 'sqlite', 'deepseek', 'project', 'projects', 'demo', '体验码', '公测', '邀请码'],
   },
   {
     key: 'workflow',
@@ -267,21 +271,39 @@ export const SCRIPTED_REPLIES: ScriptedReply[] = [
         arg: 'cat ~/workflow/agent-flywheel.yaml',
         result: '4 stages loaded',
         detail:
-          '01 Plan  : 先开 Plan 聊透需求边界、数据流向与实现路径，再动手写代码\n' +
-          '02 Agent : 拆成独立小任务并行推进，不同 Agent 分别负责实现与挑刺审查\n' +
-          '03 Check : 靠单测回归与真实构建兜底，不靠肉眼盲信生成结果\n' +
-          '04 Loop  : 自动化发布上线，把踩坑经验沉淀成可复用的 Skill 与项目模板',
+          '01 Contract : 类似 grill-me 对齐需求边界与技术方案，约束上下文再开干\n' +
+          '02 Orca     : 拆分独立子任务并行调度，借力 Grok Build / Antigravity / Codex 生态合力\n' +
+          '03 Verify   : 独立 Agent 对抗式挑刺审查 + Hook 自动触发单测与构建校验\n' +
+          '04 Flywheel : 自动化发布上线后，将套路与排坑经验沉淀为 Skill 与模板',
       },
     ],
     answer:
-      '高频用 AI 做研发之后，我最大的体会是：真正稳的效率，从来不是靠一句提示词“抽卡”，而是**人握住设计与验收底线，把过程拆开交给多个 Agent 协同推进**。\n\n' +
-      '不管做后端服务、全栈应用还是日常工具，我现在基本都按这四步跑：\n' +
-      '1. **先聊透，再动手**：按住别让 AI 上来就写代码，先把需求边界和实现路径对齐，想清楚再开干，返工最少；\n' +
-      '2. **拆小步，多 Agent 配合**：不把所有事塞进同一上下文，拆成独立子任务并行推进，再换另一个 Agent 挑刺审查；\n' +
-      '3. **靠测试与检查兜底**：AI 写得越快越不能只靠肉眼看，合理运用Hook，关键改动自动触发受影响模块的单元测试与构建验证；\n' +
-      '4. **顺手沉淀，跑成飞轮**：自动化发布上线后，把踩过的坑和好用的套路沉淀成 `Skill` 与模板，下个项目直接复用。',
+      '高频用 AI 做研发后，我越来越确信：真正稳的效率不是靠提示词“抽卡”，而是**人守住设计与验收底线，把研发过程拆解为多 Agent 协同的工程流水线**。\n\n' +
+      '不管做后端服务、全栈应用还是独立产品，我都按这四步跑：\n\n' +
+      '1. **先聊透，定契约**：动手前先用类似 `grill-me` 的思路，对齐需求边界与技术方案，约束好上下文再让 Agent 开干，**把返工消灭在写第一行代码之前**；\n' +
+      '2. **吃透生态合力**：用 `Orca` 拆分独立子任务并行推进，锚定各Harness工具背后的生态基因放大优势，比如`Grok Build` 借力 X 的内容生态、`Antigravity` 依托 Google 生态、`Codex` 承接图像生成等环节，**让专业工具各司其职、形成合力**；\n' +
+      '3. **对抗验证 + Hook 兜底**：先用独立 Agent 做对抗式审查专挑刺，再靠 `Hook` 在关键改动时自动触发单元测试与构建校验，**用工程确定性管住 AI 的随机性**；\n' +
+      '4. **沉淀 Skill，跑成飞轮**：自动化发布上线后，顺手把有效套路和排坑经验封装成 `Skill` 与模板，**沉淀为下个项目的复利资产**。',
     link: { label: '阅读《Vibe Coding 收敛工作流》实战文章', href: '/blog/vibecoding-open-source-website' },
-    keywords: ['workflow', 'ai', 'agent', 'claude', 'codex', 'orca', 'vibe', '工作流', '飞轮', '方法论', '独立开发', '效率'],
+    keywords: [
+      'workflow',
+      'ai',
+      'agent',
+      'claude',
+      'codex',
+      'orca',
+      'grok',
+      'antigravity',
+      'grill-me',
+      'hook',
+      'skill',
+      'vibe',
+      '工作流',
+      '飞轮',
+      '方法论',
+      '独立开发',
+      '效率',
+    ],
   },
   {
     key: 'skills',

@@ -53,9 +53,9 @@ function ClaudeCodeLogo({ size = 66 }: { size?: number }) {
 }
 
 /* ---------- 2. 终端原味 Markdown 渲染（统一等宽字号与字符网格对齐，还原 Claude Code 默认样貌） ---------- */
-const INLINE_TOKEN = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+const INLINE_TOKEN = /(`[^`]+`|\*\*[^*]+\*\*|https?:\/\/[^\s，。！？；、()（）"'>]+)/g;
 const STREAM_TOKEN =
-  /(#{1,3}\s+[^\n]+|\d+\.\s+\*\*[^*]+\*\*|[-•]\s+\*\*[^*]+\*\*|\d+\.\s+|[-•]\s+|\*\*[^*]+\*\*|`[^`]+`|\n+|[，。！？；、,.!?;]|[^*`\n，。！？；、,.!?;]{1,3})/g;
+  /(#{1,3}\s+[^\n]+|\d+\.\s+\*\*[^*]+\*\*|[-•]\s+\*\*[^*]+\*\*|\d+\.\s+|[-•]\s+|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s，。！？；、()（）"'>]+|\n+|[，。！？；、：,.!?;]|[^*`\n，。！？；、：,.!?;]{1,3})/g;
 
 function renderInline(text: string): ReactNode[] {
   let offset = 0;
@@ -74,6 +74,19 @@ function renderInline(text: string): ReactNode[] {
         <strong key={key} className="cc-strong">
           {part.slice(2, -2)}
         </strong>
+      );
+    }
+    if (/^https?:\/\//.test(part)) {
+      return (
+        <a
+          key={key}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="cc-action-link"
+        >
+          {part}
+        </a>
       );
     }
     return part;
