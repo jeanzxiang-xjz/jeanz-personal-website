@@ -5,6 +5,7 @@ import WorkCover from '../../components/WorkCover.astro';
 import WorkLinks from '../../components/WorkLinks.astro';
 import Icon from '../../components/Icon.astro';
 import { getWorks, KIND_LABEL, type Work } from '../../lib/content';
+import { buildProjectGraph, normalizeOrigin } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const works = await getWorks();
@@ -19,9 +20,19 @@ const { work } = Astro.props;
 const { Content, headings } = await render(work);
 const { title, summary, kind, role, period, stack, highlights, video, videoPoster, demo, demoCode } = work.data;
 const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const origin = normalizeOrigin(Astro.site);
+const ogImagePath = `/og/projects/${work.id}.png`;
+const jsonLd = buildProjectGraph(origin, work, `${origin}${ogImagePath}`);
 ---
 
-<Base title={title} description={summary}>
+<Base
+  title={title}
+  description={summary}
+  image={ogImagePath}
+  imageAlt={`${title} — 向竞之 (JeanzXiang) 开源作品`}
+  keywords={stack}
+  jsonLd={jsonLd}
+>
   <article class="container-page py-10 sm:py-14">
     <a
       href="/projects"
@@ -143,24 +154,68 @@ const toc = headings.filter((heading) => heading.depth === 2 || heading.depth ==
       }
     </div>
 
-    <footer class="mt-14 flex flex-wrap items-center justify-between gap-4 border-t pt-8" data-no-print data-reveal>
-      <WorkLinks work={work} detail={false} />
-      <a href="/projects" class="text-sm text-muted-foreground transition-colors hover:text-foreground">← 回到全部作品</a>
+    <footer class="mt-14 flex max-w-[46rem] flex-wrap items-center justify-between gap-4 border-t pt-8 text-sm" data-no-print data-reveal>
+      <a
+        href="/projects"
+        class="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <Icon name="arrow-left" class="size-3.5" />
+        <span>回到全部作品</span>
+      </a>
+      <a
+        href="#main"
+        class="inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
+      >
+        回到顶部 ↑
+      </a>
     </footer>
   </article>
 </Base>
 
 <script>
-  const syncProjectVideo = () => {
+  const initProjectPage = () => {
     const video = document.querySelector<HTMLVideoElement>('[data-project-video]');
-    if (!video) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      video.pause();
-      return;
+    if (video) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        video.pause();
+      } else if (video.paused) {
+        void video.play().catch(() => {});
+      }
     }
-    if (video.paused) {
-      void video.play().catch(() => {});
-    }
+
+    document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+      if (pre.closest('.not-prose') || pre.parentElement?.classList.contains('code-block-wrap')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'code-block-wrap';
+      pre.parentNode?.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-copy-btn';
+      btn.dataset.noPrint = '';
+      btn.setAttribute('aria-label', '复制命令');
+      btn.textContent = '复制';
+
+      let resetTimer = 0;
+      btn.addEventListener('click', async () => {
+        const text = pre.innerText.trimEnd();
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = '已复制';
+          btn.dataset.copied = 'true';
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            btn.textContent = '复制';
+            delete btn.dataset.copied;
+          }, 1800);
+        } catch {
+          btn.textContent = '请手动复制';
+        }
+      });
+
+      wrap.appendChild(btn);
+    });
   };
-  document.addEventListener('astro:page-load', syncProjectVideo);
+  document.addEventListener('astro:page-load', initProjectPage);
 </script>

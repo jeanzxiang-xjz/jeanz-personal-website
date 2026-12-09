@@ -1,59 +1,486 @@
 ---
-/** My CFO Agent 的五层架构图，用页面元素绘制，随主题变色。数据来自项目 README 的架构表 */
-const layers = [
-  { no: '①', name: '移动端采集层', duty: '在账单页截图，HTTPS 直传', parts: ['iOS 快捷指令「记一笔」'] },
-  { no: '②', name: '接入层', duty: '统一域名、HTTPS、上传体积限制', parts: ['Caddy', 'Nginx 反向代理'] },
+/**
+ * My CFO Agent 普世易懂版系统架构图
+ * 用零技术黑话的自然语言讲清「手机一键自动记账」「一人一库隐私隔离」与「AI 对话查账」的完整旅程，
+ * 让非技术读者 10 秒看懂原理，技术人员也能一眼看出核心架构边界。
+ */
+const pipelineSteps = [
   {
-    no: '③',
-    name: '服务端处理层',
-    duty: '账户与会话、按用户绑定账本、截图队列、图像预处理、可插拔 OCR 与规则入库',
-    parts: [
-      'accounts.py',
-      'tenancy.py',
-      'capture_queue.py',
-      'ocr_providers.py',
-      'Pillow',
-      'RapidOCR / ONNX Runtime',
-      'macOS Vision',
-      '阿里云 OCR',
-      'bill_store.py',
+    step: '01',
+    title: '确认是谁的账本',
+    desc: '先核对身份，严格打开对应用户自己的账本文件夹，彼此完全隔开，绝不会串账。',
+  },
+  {
+    step: '02',
+    title: '整理账单截图',
+    desc: '先存好原始截图留作凭证，再自动调正图片方向和清晰度，确保后面认字准确。',
+  },
+  {
+    step: '03',
+    title: '读出图里的文字',
+    desc: '把截图里的金额、时间和商家名提取出来，支持按场景自由切换三种识图方式：',
+    providers: [
+      { name: '本地免费识图', tag: '默认开启', active: true },
+      { name: '苹果系统识图', tag: 'Mac 可选', active: false },
+      { name: '云端识图兜底', tag: '复杂图可选', active: false },
     ],
   },
   {
-    no: '④',
-    name: '数据与智能层',
-    duty: '账户库、每人一个账本（证据 + 结构化交易）、LLM 对话',
-    parts: ['platform.sqlite', 'tenants/<id>/data/cfo.sqlite', 'DeepSeek'],
+    step: '04',
+    title: '自动去重并记账',
+    desc: '比对交易单号，同一张账单传几次都只记一笔；记完几秒内就会给手机弹出入账通知。',
   },
-  { no: '⑤', name: '展示层', duty: '财务大脑页面、账户与连接 iPhone', parts: ['React 19', 'Vite'] },
-];
+] as const;
+
+const uiSurfaces = [
+  { name: '收支与预算总览', detail: '钱花去哪了、有没有超预算' },
+  { name: '流水与原图对照', detail: '每笔记录都能一键翻回原截图' },
+  { name: '像聊天一样查账', detail: '不用自己翻表格，直接提问' },
+  { name: '手机快捷指令管理', detail: '上传钥匙随时可停用或换新' },
+] as const;
 ---
 
-<figure class="not-prose my-8">
-  <ol class="grid gap-0">
-    {
-      layers.map((layer, index) => (
-        <li class="relative">
-          {index > 0 && (
-            <span class="mx-auto block h-5 w-px bg-gradient-to-b from-grad-from to-grad-to" aria-hidden="true" />
-          )}
-          <div class="card grid gap-3 rounded-2xl p-4 sm:grid-cols-[13rem_1fr] sm:items-center sm:p-5">
-            <div>
-              <p class="flex items-center gap-2 font-semibold">
-                <span class="text-gradient text-lg">{layer.no}</span>
-                {layer.name}
-              </p>
-              <p class="mt-0.5 text-sm text-muted-foreground">{layer.duty}</p>
+<figure class="not-prose cfo-arch my-8" data-cfo-arch data-flow="all">
+  <div class="cfo-blueprint overflow-hidden rounded-2xl border bg-card">
+    <!-- 顶部栏：两条核心流程说明与视图切换 -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/35 px-4 py-3 sm:px-5">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>
+          <span class="font-medium text-foreground/85">自动记账流程（本地免费算账）</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="size-2 rounded-full bg-positive" aria-hidden="true"></span>
+          <span class="font-medium text-foreground/85">AI 查账与看报表</span>
+        </span>
+      </div>
+
+      <div
+        class="inline-flex items-center rounded-lg border bg-background/80 p-0.5 text-xs"
+        role="group"
+        aria-label="切换查看指定流程"
+      >
+        <button
+          type="button"
+          data-arch-filter="all"
+          aria-pressed="true"
+          class="cfo-filter-btn cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors"
+        >
+          完整流程
+        </button>
+        <button
+          type="button"
+          data-arch-filter="ingest"
+          aria-pressed="false"
+          class="cfo-filter-btn cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors"
+        >
+          自动记账
+        </button>
+        <button
+          type="button"
+          data-arch-filter="ai"
+          aria-pressed="false"
+          class="cfo-filter-btn cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors"
+        >
+          AI 查账
+        </button>
+      </div>
+    </div>
+
+    <!-- 画布主体 -->
+    <div class="cfo-canvas p-4 sm:p-6">
+      <!-- 第一层：手机一键上传 -> 安全入口把关 -->
+      <div class="cfo-zone grid items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" data-zone="ingest">
+        <div class="cfo-node min-w-0 rounded-xl border bg-background/85 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="cfo-icon cfo-icon-accent" aria-hidden="true">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="2" width="12" height="20" rx="2.5" />
+                  <path d="M10 18h4" />
+                </svg>
+              </span>
+              <span class="text-sm font-semibold text-foreground">01 手机一键上传</span>
             </div>
-            <ul class="flex flex-wrap gap-2">
-              {layer.parts.map((part) => (
-                <li class="chip font-mono text-xs">{part}</li>
-              ))}
-            </ul>
+            <span class="text-[0.7rem] text-muted-foreground">手机端</span>
           </div>
-        </li>
-      ))
-    }
-  </ol>
-  <figcaption class="mt-3 text-center text-sm text-muted-foreground">系统架构：一笔账单自上而下经过的五层</figcaption>
+          <p class="mt-2 text-xs leading-relaxed text-secondary-foreground">
+            买完单点一下 <strong class="font-medium text-foreground">iPhone 快捷指令「记一笔」</strong>，自动截图发送；
+          </p>
+        </div>
+
+        <!-- 水平流动连接器 -->
+        <div class="flex items-center justify-center py-0.5 sm:px-1 sm:py-0" aria-hidden="true">
+          <div class="flex flex-col items-center gap-1 sm:flex-row">
+            <span class="cfo-wire-h hidden sm:block"></span>
+            <span class="rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-[0.7rem] font-medium text-accent">
+              加密直传
+            </span>
+            <svg class="size-3.5 rotate-90 text-accent sm:rotate-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8h9M9 4l4 4-4 4" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="cfo-node min-w-0 rounded-xl border bg-background/85 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="cfo-icon cfo-icon-accent" aria-hidden="true">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z" />
+                  <path d="M9.5 12l1.8 1.8L15 10" />
+                </svg>
+              </span>
+              <span class="text-sm font-semibold text-foreground">02 安全入口把关</span>
+            </div>
+            <span class="text-[0.7rem] text-muted-foreground">安全大门</span>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-secondary-foreground">
+              拦掉异常访问和超大文件，把合规的账单请求交给后台处理。
+          </p>
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            <span class="cfo-pill">全站加密</span>
+            <span class="cfo-pill">防刷限流</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 纵向主管道连接器 -->
+      <div class="cfo-conduit cfo-zone flex" data-zone="ingest" aria-hidden="true">
+        <span class="cfo-conduit-line cfo-conduit-accent"></span>
+        <span class="cfo-conduit-badge">确认身份后，后台自动排队处理</span>
+        <svg class="size-3.5 text-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3v9M4 9l4 4 4-4" />
+        </svg>
+      </div>
+
+      <!-- 第二层：后台自动记账流水线 -->
+      <div class="cfo-zone rounded-xl border bg-background/75 p-4 sm:p-5" data-zone="ingest">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="cfo-icon cfo-icon-accent" aria-hidden="true">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="2" />
+                <path d="M9 9h6v6H9z" />
+                <path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2" />
+              </svg>
+            </span>
+            <span class="text-sm font-semibold text-foreground">03 后台自动记账流水线</span>
+            <span class="rounded-md bg-accent-soft px-2 py-0.5 text-[0.7rem] font-medium text-accent">
+              本地免费算账 · 不靠 AI 算数
+            </span>
+          </div>
+          <span class="text-[0.7rem] text-muted-foreground">四步自动完成</span>
+        </div>
+
+        <ol class="mt-4 grid gap-3 sm:grid-cols-2">
+          {
+            pipelineSteps.map((item) => (
+              <li class="flex min-w-0 flex-col justify-between rounded-lg border bg-card/85 p-3.5">
+                <div>
+                  <span class="text-[0.84rem] font-semibold text-foreground">
+                    <span class="mr-1.5 font-mono text-xs text-accent">{item.step}</span>
+                    {item.title}
+                  </span>
+                  <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">{item.desc}</p>
+
+                  {'providers' in item && (
+                    <div class="mt-2.5 grid grid-cols-3 gap-1.5">
+                      {item.providers.map((provider) => (
+                        <div
+                          class:list={[
+                            'rounded-md border px-1.5 py-1.5 text-center',
+                            provider.active
+                              ? 'border-accent/45 bg-accent-soft/75'
+                              : 'border-border bg-muted/45',
+                          ]}
+                        >
+                          <p class="text-[0.7rem] font-semibold text-foreground">{provider.name}</p>
+                          <p class:list={['mt-0.5 text-[0.65rem]', provider.active ? 'text-accent' : 'text-muted-foreground']}>
+                            {provider.tag}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <!-- 双轨分流连接器：桌面端左右分流；移动端单轨直连 04 -->
+      <div class="grid grid-cols-1 gap-3 py-1 md:grid-cols-2" aria-hidden="true">
+        <div class="cfo-conduit cfo-zone flex" data-zone="ingest">
+          <span class="cfo-conduit-line cfo-conduit-accent"></span>
+          <span class="cfo-conduit-badge">原图凭证与账单明细分别存好</span>
+          <svg class="size-3.5 text-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3v9M4 9l4 4 4-4" />
+          </svg>
+        </div>
+        <div class="cfo-conduit cfo-zone hidden md:flex" data-zone="ai">
+          <span class="cfo-conduit-line cfo-conduit-positive"></span>
+          <span class="cfo-conduit-badge cfo-conduit-badge-positive">仅传消费汇总，不传隐私原图</span>
+          <svg class="size-3.5 text-positive" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3v9M4 9l4 4 4-4" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- 第三层：左翼私人独立账本 | 右翼 AI 财务助手 -->
+      <div class="grid gap-3.5 md:grid-cols-2">
+        <!-- 左翼：私人独立账本 -->
+        <div class="cfo-zone flex min-w-0 flex-col justify-between rounded-xl border bg-background/85 p-4" data-zone="both">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="cfo-icon cfo-icon-accent" aria-hidden="true">
+                  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="8" ry="3" />
+                    <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+                    <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+                  </svg>
+                </span>
+                <span class="text-sm font-semibold text-foreground">04 私人独立账本</span>
+              </div>
+              <span class="text-[0.7rem] text-muted-foreground">一人一库</span>
+            </div>
+
+            <div class="mt-3 space-y-2 text-xs">
+              <div class="rounded-lg border bg-card/85 px-3 py-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <span class="font-medium text-foreground">账号通行记录</span>
+                  <span class="text-[0.7rem] text-muted-foreground">密码加密存放，不留明文</span>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-accent/30 bg-card/90 px-3 py-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-medium text-accent">每个人的独立账本文件夹</span>
+                  <span class="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[0.68rem] font-medium text-accent">完全隔离</span>
+                </div>
+                <div class="mt-2 grid grid-cols-2 gap-2 border-t pt-2">
+                  <div>
+                    <p class="font-medium text-foreground">原始截图档案</p>
+                    <p class="mt-0.5 text-[0.68rem] text-muted-foreground">留存每笔原图，随时查证</p>
+                  </div>
+                  <div class="border-l pl-2">
+                    <p class="font-medium text-foreground">整齐收支明细</p>
+                    <p class="mt-0.5 text-[0.68rem] text-muted-foreground">金额时间分类，不怕记重</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="mt-3 text-[0.72rem] text-muted-foreground">
+            以后备份、搬家或彻底注销数据，都只需要处理你自己的这一个文件夹。
+          </p>
+        </div>
+
+        <!-- 移动端纵向过渡提示 -->
+        <div class="cfo-conduit cfo-zone -my-1.5 flex md:hidden" data-zone="ai" aria-hidden="true">
+          <span class="cfo-conduit-line cfo-conduit-positive"></span>
+          <span class="cfo-conduit-badge cfo-conduit-badge-positive">仅传消费汇总，不传隐私原图</span>
+          <svg class="size-3.5 text-positive" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3v9M4 9l4 4 4-4" />
+          </svg>
+        </div>
+
+        <!-- 右翼：AI 财务助手 -->
+        <div class="cfo-zone flex min-w-0 flex-col justify-between rounded-xl border border-positive/25 bg-background/85 p-4" data-zone="ai">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="cfo-icon cfo-icon-positive" aria-hidden="true">
+                  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.4l-1.9-5.3L5 10.2l5.1-1.9L12 3z" />
+                    <path d="M18.5 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" />
+                  </svg>
+                </span>
+                <span class="text-sm font-semibold text-foreground">05 AI 财务助手</span>
+              </div>
+              <span class="text-[0.7rem] text-muted-foreground">DeepSeek</span>
+            </div>
+
+            <div class="mt-3 space-y-2 text-xs">
+              <div class="rounded-lg border bg-card/85 px-3 py-2.5">
+                <p class="font-medium text-foreground">帮陌生消费自动归类</p>
+                <p class="mt-0.5 text-muted-foreground">常去的店按历史习惯秒分类；只有碰到新商家时，才请 AI 帮忙判断消费类别。</p>
+              </div>
+              <div class="rounded-lg border bg-card/85 px-3 py-2.5">
+                <p class="font-medium text-foreground">像聊天一样随时查账</p>
+                <p class="mt-0.5 text-muted-foreground">提问时只把当月统计与近期几十笔真实流水交给 AI，回答有据可查、不胡编。</p>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-3 inline-flex items-start gap-1.5 text-[0.72rem] font-medium leading-snug text-positive">
+            <svg class="mt-0.5 size-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 2l5 2v3.5c0 3.3-2.1 5.6-5 6.5-2.9-.9-5-3.2-5-6.5V4l5-2z" />
+            </svg>
+            <span>隐私保护：绝不把账单原图、银行卡号或交易单号发给 AI</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- 汇聚连接器 -> 网页财务看板 -->
+      <div class="cfo-conduit cfo-zone flex" data-zone="ai" aria-hidden="true">
+        <span class="cfo-conduit-line cfo-conduit-positive"></span>
+        <span class="cfo-conduit-badge cfo-conduit-badge-positive">实时同步账单图表与问答结果</span>
+        <svg class="size-3.5 text-positive" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3v9M4 9l4 4 4-4" />
+        </svg>
+      </div>
+
+      <!-- 第四层：网页财务看板 -->
+      <div class="cfo-zone rounded-xl border bg-background/85 p-4" data-zone="ai">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="cfo-icon cfo-icon-positive" aria-hidden="true">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="14" rx="2" />
+                <path d="M8 20h8M12 18v2" />
+              </svg>
+            </span>
+            <span class="text-sm font-semibold text-foreground">06 个人财务看板</span>
+          </div>
+          <span class="text-[0.7rem] text-muted-foreground">打开浏览器就能看</span>
+        </div>
+
+        <ul class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {
+            uiSurfaces.map((surface) => (
+              <li class="rounded-lg border bg-card/85 px-3 py-2">
+                <p class="text-xs font-medium text-foreground">{surface.name}</p>
+                <p class="mt-0.5 text-[0.7rem] leading-snug text-muted-foreground">{surface.detail}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+  <figcaption class="mt-3 text-center text-xs text-muted-foreground">
+    一笔消费从手机截图到变成可查询账本的完整旅程（点右上角可切换只看「自动记账」或「AI 查账」）
+  </figcaption>
 </figure>
+
+<style>
+  .cfo-canvas {
+    background-image: radial-gradient(color-mix(in srgb, var(--foreground) 8%, transparent) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .cfo-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+    flex-shrink: 0;
+  }
+  .cfo-icon-accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .cfo-icon-positive {
+    background: color-mix(in srgb, var(--positive) 14%, transparent);
+    color: var(--positive);
+  }
+
+  .cfo-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--secondary-foreground);
+    font-size: 0.7rem;
+    line-height: 1.35;
+  }
+
+  .cfo-wire-h {
+    width: 1.15rem;
+    height: 1.5px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent));
+  }
+
+  .cfo-conduit {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    padding-block: 0.25rem;
+  }
+  .cfo-conduit-line {
+    display: block;
+    width: 1.5px;
+    height: 0.85rem;
+    border-radius: 9999px;
+  }
+  .cfo-conduit-accent {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent));
+  }
+  .cfo-conduit-positive {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--positive) 25%, transparent), var(--positive));
+  }
+  .cfo-conduit-badge {
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+    background: var(--card);
+    padding: 0.12rem 0.55rem;
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    color: var(--secondary-foreground);
+  }
+  .cfo-conduit-badge-positive {
+    border-color: color-mix(in srgb, var(--positive) 35%, var(--border));
+  }
+
+  .cfo-filter-btn {
+    color: var(--muted-foreground);
+  }
+  .cfo-filter-btn:hover {
+    color: var(--foreground);
+  }
+  .cfo-filter-btn[aria-pressed='true'] {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  .cfo-zone {
+    transition: opacity 220ms var(--ease-out);
+  }
+  .cfo-arch[data-flow='ingest'] .cfo-zone[data-zone='ai'] {
+    opacity: 0.34;
+  }
+  .cfo-arch[data-flow='ai'] .cfo-zone[data-zone='ingest'] {
+    opacity: 0.34;
+  }
+</style>
+
+<script>
+  const bindArchFilters = () => {
+    document.querySelectorAll<HTMLElement>('[data-cfo-arch]').forEach((root) => {
+      if (root.dataset.archBound === '1') return;
+      root.dataset.archBound = '1';
+
+      const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-arch-filter]')];
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const flow = btn.dataset.archFilter ?? 'all';
+          root.dataset.flow = flow;
+          buttons.forEach((item) => {
+            item.setAttribute('aria-pressed', String(item === btn));
+          });
+        });
+      });
+    });
+  };
+
+  document.addEventListener('astro:page-load', bindArchFilters);
+  bindArchFilters();
+</script>
