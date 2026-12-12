@@ -175,6 +175,13 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
   #contact-modal[open]::backdrop {
     animation: contact-backdrop-in 180ms var(--ease-out) both;
   }
+  #contact-modal[open].is-closing {
+    pointer-events: none;
+    animation: contact-modal-out 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+  #contact-modal[open].is-closing::backdrop {
+    animation: contact-backdrop-out 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
   @keyframes contact-modal-in {
     from {
       opacity: 0;
@@ -185,12 +192,37 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
       transform: none;
     }
   }
+  @keyframes contact-modal-out {
+    0% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    68% {
+      opacity: 1;
+      transform: translateY(8px) scale(0.86);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(16px) scale(0.82);
+    }
+  }
   @keyframes contact-backdrop-in {
     from {
       opacity: 0;
     }
     to {
       opacity: 1;
+    }
+  }
+  @keyframes contact-backdrop-out {
+    0% {
+      opacity: 1;
+    }
+    62% {
+      opacity: 0.82;
+    }
+    100% {
+      opacity: 0;
     }
   }
 
@@ -377,12 +409,17 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    #contact-modal[open],
+    #contact-modal[open]::backdrop,
+    #contact-modal[open].is-closing,
+    #contact-modal[open].is-closing::backdrop,
     .contact-modal,
     .contact-stage,
     .contact-panel,
     .contact-stage.is-success .contact-panel--form,
     .contact-stage.is-success .contact-panel--success,
     .contact-success-check {
+      animation: none;
       transition: none;
       filter: none;
       transform: none;
@@ -539,17 +576,82 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     }
   };
 
+  let closeToken = 0;
+
+  const requestClose = () => {
+    const els = getEls();
+    if (!els || !els.dialog.open || els.dialog.classList.contains('is-closing')) return;
+    const dialog = els.dialog;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const token = ++closeToken;
+    stageMotion += 1;
+
+    const finish = () => {
+      if (token !== closeToken) return;
+      closeToken += 1;
+      const held = closeToken;
+      const root = document.documentElement;
+      const previous = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      if (dialog.open) dialog.close();
+      dialog.classList.remove('is-closing');
+      window.scrollTo(scrollX, scrollY);
+      resetModal();
+      requestAnimationFrame(() => {
+        if (closeToken !== held) {
+          root.style.scrollBehavior = previous;
+          return;
+        }
+        window.scrollTo(scrollX, scrollY);
+        root.style.scrollBehavior = previous;
+      });
+    };
+
+    if (reduce) {
+      finish();
+      return;
+    }
+
+    dialog.classList.add('is-closing');
+    const onEnd = (event: AnimationEvent) => {
+      if (event.target !== dialog || event.animationName !== 'contact-modal-out') return;
+      dialog.removeEventListener('animationend', onEnd);
+      finish();
+    };
+    dialog.addEventListener('animationend', onEnd);
+    window.setTimeout(() => {
+      dialog.removeEventListener('animationend', onEnd);
+      finish();
+    }, 640);
+  };
+
   const openContactModal = () => {
     const els = getEls();
     if (!els) return false;
+    closeToken += 1;
+    els.dialog.classList.remove('is-closing');
     resetModal();
     if (!els.dialog.open) els.dialog.showModal();
     requestAnimationFrame(() => els.nameInput?.focus({ preventScroll: true }));
     return true;
   };
 
+  const bindDialogCancel = () => {
+    const dialog = document.getElementById('contact-modal');
+    if (!dialog || dialog.dataset.closeBound === 'true') return;
+    dialog.dataset.closeBound = 'true';
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      requestClose();
+    });
+  };
+
   if (!win.__contactModalBound) {
     win.__contactModalBound = true;
+    bindDialogCancel();
+    document.addEventListener('astro:page-load', bindDialogCancel);
 
     document.addEventListener(
       'click',
@@ -577,9 +679,10 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
           return;
         }
 
-        // 2. 点击关闭按钮或遮罩层关闭
+        // 2. 点击关闭按钮或遮罩层：先收缩淡出，再关闭，避免滚动被带回页面顶部
         if (target.closest('[data-contact-close]') || event.target === els.dialog) {
-          els.dialog.close();
+          event.preventDefault();
+          requestClose();
           return;
         }
       },
