@@ -10,20 +10,22 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
   data-contact-endpoint={endpoint}
   data-contact-owner={site.cnName}
   aria-labelledby="contact-modal-title"
-  class="m-auto w-[min(calc(100vw-2rem),30rem)] rounded-2xl border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-xs"
+  class="contact-modal m-auto rounded-2xl border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-xs"
 >
-  <div class="relative p-6 sm:p-8">
+  <div class="contact-modal-shell relative p-6 sm:p-8">
     <button
       type="button"
       data-contact-close
       aria-label="关闭弹窗"
-      class="absolute right-5 top-5 grid size-8 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      class="contact-close-btn absolute right-4 top-4 z-10 grid size-8 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
     >
       <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <path d="M18 6 6 18M6 6l12 12" />
       </svg>
     </button>
 
+    <div data-contact-stage class="contact-stage">
+    <div data-contact-form-panel class="contact-panel contact-panel--form">
     <h2 id="contact-modal-title" class="pr-8 text-2xl font-bold tracking-tight text-foreground">联系我</h2>
     <p class="mt-2 text-sm leading-relaxed text-secondary-foreground">
       我通常回复很快，随时欢迎联系我！无论是工作机会、技术交流，还是单纯交个朋友，都很乐意收到你的来信。
@@ -118,17 +120,50 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
         <button type="submit" data-contact-submit class="btn btn-primary h-10 cursor-pointer px-5">发送消息</button>
       </div>
     </form>
+    </div>
 
-    <div data-contact-success class="mt-6 hidden rounded-xl border border-positive/30 bg-positive/10 p-5 text-sm">
-      <p class="font-medium text-positive">消息已提交</p>
-      <p class="mt-1.5 leading-relaxed text-secondary-foreground">
-        感谢来信，我会尽快查看并回复。
-      </p>
-      <div class="mt-4 flex justify-end">
-        <button type="button" data-contact-close class="btn btn-primary h-9 cursor-pointer px-4 text-xs">
-          完成
-        </button>
+    <div
+      data-contact-success
+      class="contact-panel contact-panel--success"
+      role="status"
+      aria-live="polite"
+      aria-hidden="true"
+      inert
+    >
+      <p data-contact-live class="sr-only"></p>
+      <div class="contact-success-body">
+        <div class="contact-success-mark" aria-hidden="true">
+          <svg
+            class="size-[1.375rem]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.1"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path class="contact-success-check" d="M5.5 12.5 10 17 18.5 7.5" />
+          </svg>
+        </div>
+        <h2
+          id="contact-success-title"
+          class="mt-4.5 text-[1.375rem] font-semibold leading-[1.25] tracking-[-0.02em] text-foreground"
+        >
+          消息已送达
+        </h2>
+        <p class="mt-2 max-w-[18rem] text-sm leading-[1.65] text-secondary-foreground">
+          感谢来信，我会尽快查看并回复。
+        </p>
+        <div class="contact-success-actions">
+          <button type="button" data-contact-again class="btn contact-pill contact-pill--secondary cursor-pointer">
+            再发一条
+          </button>
+          <button type="button" data-contact-close data-contact-done class="btn contact-pill contact-pill--primary cursor-pointer">
+            完成
+          </button>
+        </div>
       </div>
+    </div>
     </div>
   </div>
 </dialog>
@@ -158,6 +193,205 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
       opacity: 1;
     }
   }
+
+  .contact-modal {
+    width: min(calc(100vw - 2rem), 30rem);
+    overflow: hidden;
+    transition:
+      width 360ms var(--ease-out),
+      border-color 280ms var(--ease-out),
+      box-shadow 280ms var(--ease-out);
+  }
+  .contact-modal.is-success {
+    width: min(calc(100vw - 2rem), 23.5rem);
+    border-color: color-mix(in srgb, var(--accent) 10%, var(--border));
+    background:
+      radial-gradient(
+        88% 66% at 50% -14%,
+        color-mix(in srgb, var(--accent) 10%, transparent) 0%,
+        transparent 72%
+      ),
+      var(--card);
+    box-shadow:
+      0 1px 2px rgb(20 20 19 / 0.05),
+      0 24px 48px -16px rgb(20 20 19 / 0.16);
+  }
+  :global(.dark) .contact-modal.is-success {
+    border-color: color-mix(in srgb, var(--accent) 11%, var(--border));
+    background:
+      radial-gradient(
+        88% 66% at 50% -14%,
+        color-mix(in srgb, var(--accent) 16%, transparent) 0%,
+        transparent 72%
+      ),
+      var(--card);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 28px 60px -16px rgb(0 0 0 / 0.65);
+  }
+  .contact-close-btn:focus-visible {
+    border-radius: 999px;
+  }
+  .contact-stage {
+    display: grid;
+    align-items: start;
+    transition: height 360ms var(--ease-out);
+  }
+  .contact-stage.is-collapsed {
+    overflow: hidden;
+  }
+  .contact-panel {
+    grid-area: 1 / 1;
+    align-self: start;
+    transition:
+      opacity 240ms var(--ease-out),
+      transform 240ms var(--ease-out),
+      filter 240ms var(--ease-out);
+  }
+  .contact-panel--success {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(6px);
+  }
+  .contact-stage.is-success .contact-panel--form {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px);
+    filter: blur(3px);
+  }
+  .contact-stage.is-success .contact-panel--success {
+    position: relative;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    filter: none;
+    transition-delay: 80ms;
+  }
+  .contact-success-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.5rem 0 0.25rem;
+    text-align: center;
+  }
+  .contact-success-mark {
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+    border-radius: 999px;
+    background: radial-gradient(
+      circle at 50% 28%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      color-mix(in srgb, var(--accent) 7%, transparent)
+    );
+    color: var(--accent);
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--accent) 5%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.16);
+  }
+  :global(.dark) .contact-success-mark {
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+    background: radial-gradient(
+      circle at 50% 28%,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      color-mix(in srgb, var(--accent) 8%, transparent)
+    );
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--accent) 6%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+  .contact-success-check {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: stroke-dashoffset 320ms var(--ease-out) 140ms;
+  }
+  .contact-stage.is-success .contact-success-check {
+    stroke-dashoffset: 0;
+  }
+  .contact-success-actions {
+    display: flex;
+    width: 100%;
+    gap: 0.625rem;
+    margin-top: 1.75rem;
+  }
+  .contact-pill {
+    flex: 1 1 0;
+    height: 2.75rem;
+    padding-inline: 1.25rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.005em;
+  }
+  .contact-pill:focus-visible {
+    border-radius: 999px;
+    outline-offset: 2px;
+  }
+  .contact-pill--secondary {
+    border-color: var(--border);
+    background: color-mix(in srgb, var(--muted) 58%, transparent);
+    color: var(--foreground);
+  }
+  .contact-pill--secondary:hover {
+    border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
+    background: var(--muted);
+    transform: translateY(-1px);
+  }
+  .contact-pill--primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 6px 16px -6px rgb(20 20 19 / 0.28);
+  }
+  :global(.dark) .contact-pill--primary {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 8px 20px -8px rgb(0 0 0 / 0.6);
+  }
+  .contact-pill--primary:hover {
+    background: color-mix(in srgb, var(--primary) 90%, var(--accent));
+    transform: translateY(-1px);
+  }
+  @media (min-width: 640px) {
+    .contact-success-actions {
+      width: auto;
+      justify-content: center;
+    }
+    .contact-pill {
+      flex: 0 0 auto;
+      height: 2.5rem;
+      min-width: 6.75rem;
+      padding-inline: 1.375rem;
+    }
+    .contact-pill--primary {
+      padding-inline: 1.625rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .contact-modal,
+    .contact-stage,
+    .contact-panel,
+    .contact-stage.is-success .contact-panel--form,
+    .contact-stage.is-success .contact-panel--success,
+    .contact-success-check {
+      transition: none;
+      filter: none;
+      transform: none;
+      transition-delay: 0ms;
+    }
+    .contact-success-check {
+      stroke-dashoffset: 0;
+    }
+  }
 </style>
 
 <script>
@@ -168,19 +402,127 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     if (!dialog) return null;
     return {
       dialog,
+      stage: dialog.querySelector<HTMLElement>('[data-contact-stage]'),
+      formPanel: dialog.querySelector<HTMLElement>('[data-contact-form-panel]'),
       form: dialog.querySelector<HTMLFormElement>('[data-contact-form]'),
       submitBtn: dialog.querySelector<HTMLButtonElement>('[data-contact-submit]'),
       feedback: dialog.querySelector<HTMLElement>('[data-contact-feedback]'),
       successBox: dialog.querySelector<HTMLElement>('[data-contact-success]'),
+      doneBtn: dialog.querySelector<HTMLButtonElement>('[data-contact-done]'),
+      live: dialog.querySelector<HTMLElement>('[data-contact-live]'),
       nameInput: dialog.querySelector<HTMLInputElement>('input[name="name"]'),
     };
   };
 
-  const resetModal = () => {
+  const focusWhenReady = (button: HTMLButtonElement | null) => {
+    if (!button) return;
+    let tries = 0;
+    const retry = () => {
+      if (document.activeElement === button || tries++ > 10) return;
+      button.focus({ preventScroll: true });
+      if (document.activeElement !== button) requestAnimationFrame(retry);
+    };
+    retry();
+  };
+
+  let stageMotion = 0;
+  const finishStageMorph = (dialog: HTMLDialogElement, stage: HTMLElement) => {
+    dialog.style.width = '';
+    stage.style.height = '';
+    stage.classList.remove('is-collapsed');
+  };
+
+  const animateModalMorph = (
+    dialog: HTMLDialogElement,
+    stage: HTMLElement,
+    targetPanel: HTMLElement,
+    toSuccess: boolean,
+  ) => {
+    const token = ++stageMotion;
+    const fromW = Math.ceil(dialog.getBoundingClientRect().width);
+    const fromH = Math.ceil(stage.getBoundingClientRect().height);
+
+    dialog.style.transition = 'none';
+    stage.style.transition = 'none';
+    dialog.style.width = '';
+    stage.style.height = '';
+    dialog.classList.toggle('is-success', toSuccess);
+    stage.classList.toggle('is-success', toSuccess);
+    const toW = Math.ceil(dialog.getBoundingClientRect().width);
+    const toH = Math.ceil(targetPanel.getBoundingClientRect().height);
+
+    dialog.style.width = `${fromW}px`;
+    stage.style.height = `${fromH}px`;
+    stage.classList.add('is-collapsed');
+    void dialog.offsetWidth;
+
+    dialog.style.transition = '';
+    stage.style.transition = '';
+    requestAnimationFrame(() => {
+      if (token !== stageMotion) return;
+      dialog.style.width = `${toW}px`;
+      stage.style.height = `${toH}px`;
+    });
+
+    const finish = () => {
+      if (token !== stageMotion) return;
+      finishStageMorph(dialog, stage);
+      stage.removeEventListener('transitionend', onEnd);
+    };
+    const onEnd = (event: TransitionEvent) => {
+      if (event.propertyName !== 'height' || event.target !== stage) return;
+      finish();
+    };
+    stage.addEventListener('transitionend', onEnd);
+    window.setTimeout(finish, 460);
+  };
+
+  const showSuccess = (els: NonNullable<ReturnType<typeof getEls>>) => {
+    if (!els.stage || !els.successBox || !els.doneBtn) return;
+    if (els.live) els.live.textContent = '消息已送达。感谢来信，我会尽快查看并回复。';
+    els.dialog.setAttribute('aria-labelledby', 'contact-success-title');
+    els.successBox.inert = false;
+    els.successBox.setAttribute('aria-hidden', 'false');
+    els.formPanel?.setAttribute('aria-hidden', 'true');
+    if (els.formPanel) els.formPanel.inert = true;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      els.dialog.classList.add('is-success');
+      els.stage.classList.add('is-success');
+      finishStageMorph(els.dialog, els.stage);
+    } else {
+      animateModalMorph(els.dialog, els.stage, els.successBox, true);
+    }
+    focusWhenReady(els.doneBtn);
+  };
+
+  const resetModal = (animate = false) => {
     const els = getEls();
     if (!els) return;
+    const stage = els.stage;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shouldAnimate = Boolean(
+      animate && stage && els.dialog.open && stage.classList.contains('is-success') && !reduce && els.formPanel,
+    );
+    if (shouldAnimate && stage && els.formPanel) {
+      animateModalMorph(els.dialog, stage, els.formPanel, false);
+    } else {
+      stageMotion += 1;
+      els.dialog.classList.remove('is-success');
+      stage?.classList.remove('is-success', 'is-collapsed');
+      els.dialog.style.removeProperty('width');
+      stage?.style.removeProperty('height');
+    }
+    els.formPanel?.removeAttribute('aria-hidden');
+    if (els.formPanel) els.formPanel.inert = false;
+    if (els.successBox) {
+      els.successBox.inert = true;
+      els.successBox.setAttribute('aria-hidden', 'true');
+    }
+    if (els.live) els.live.textContent = '';
+    els.dialog.setAttribute('aria-labelledby', 'contact-modal-title');
     els.form?.classList.remove('hidden');
-    els.successBox?.classList.add('hidden');
     if (els.feedback) {
       els.feedback.textContent = '';
       els.feedback.classList.add('hidden');
@@ -227,6 +569,13 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
 
         const els = getEls();
         if (!els) return;
+
+        if (target.closest('[data-contact-again]')) {
+          event.preventDefault();
+          resetModal(true);
+          requestAnimationFrame(() => els.nameInput?.focus({ preventScroll: true }));
+          return;
+        }
 
         // 2. 点击关闭按钮或遮罩层关闭
         if (target.closest('[data-contact-close]') || event.target === els.dialog) {
@@ -291,8 +640,7 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
         }
 
         form.reset();
-        form.classList.add('hidden');
-        els.successBox?.classList.remove('hidden');
+        showSuccess(els);
       } catch {
         // 保留表单内容，并提供访客可以主动打开的预填邮件。
         const subject = encodeURIComponent(`来自 ${name} 的消息 · 给${owner}`);
