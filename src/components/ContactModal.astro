@@ -170,22 +170,22 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
 
 <style>
   #contact-modal[open] {
-    animation: contact-modal-in 180ms var(--ease-out) both;
+    animation: contact-modal-in 200ms var(--ease-out) both;
   }
   #contact-modal[open]::backdrop {
     animation: contact-backdrop-in 180ms var(--ease-out) both;
   }
   #contact-modal[open].is-closing {
     pointer-events: none;
-    animation: contact-modal-out 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: contact-modal-out 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   }
   #contact-modal[open].is-closing::backdrop {
-    animation: contact-backdrop-out 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: contact-backdrop-out 180ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   }
   @keyframes contact-modal-in {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.98);
+      transform: translateY(8px) scale(0.96);
     }
     to {
       opacity: 1;
@@ -193,17 +193,13 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     }
   }
   @keyframes contact-modal-out {
-    0% {
+    from {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
-    68% {
-      opacity: 1;
-      transform: translateY(8px) scale(0.86);
-    }
-    100% {
+    to {
       opacity: 0;
-      transform: translateY(16px) scale(0.82);
+      transform: translateY(6px) scale(0.92);
     }
   }
   @keyframes contact-backdrop-in {
@@ -215,13 +211,10 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     }
   }
   @keyframes contact-backdrop-out {
-    0% {
+    from {
       opacity: 1;
     }
-    62% {
-      opacity: 0.82;
-    }
-    100% {
+    to {
       opacity: 0;
     }
   }
@@ -230,9 +223,9 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     width: min(calc(100vw - 2rem), 30rem);
     overflow: hidden;
     transition:
-      width 360ms var(--ease-out),
-      border-color 280ms var(--ease-out),
-      box-shadow 280ms var(--ease-out);
+      width 300ms var(--ease-out),
+      border-color 240ms var(--ease-out),
+      box-shadow 240ms var(--ease-out);
   }
   .contact-modal.is-success {
     width: min(calc(100vw - 2rem), 23.5rem);
@@ -267,7 +260,7 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
   .contact-stage {
     display: grid;
     align-items: start;
-    transition: height 360ms var(--ease-out);
+    transition: height 300ms var(--ease-out);
   }
   .contact-stage.is-collapsed {
     overflow: hidden;
@@ -276,9 +269,9 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     grid-area: 1 / 1;
     align-self: start;
     transition:
-      opacity 240ms var(--ease-out),
-      transform 240ms var(--ease-out),
-      filter 240ms var(--ease-out);
+      opacity 200ms var(--ease-out),
+      transform 200ms var(--ease-out),
+      filter 200ms var(--ease-out);
   }
   .contact-panel--success {
     opacity: 0;
@@ -303,7 +296,7 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     pointer-events: auto;
     transform: none;
     filter: none;
-    transition-delay: 80ms;
+    transition-delay: 50ms;
   }
   .contact-success-body {
     display: flex;
@@ -343,7 +336,7 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
   .contact-success-check {
     stroke-dasharray: 24;
     stroke-dashoffset: 24;
-    transition: stroke-dashoffset 320ms var(--ease-out) 140ms;
+    transition: stroke-dashoffset 260ms var(--ease-out) 90ms;
   }
   .contact-stage.is-success .contact-success-check {
     stroke-dashoffset: 0;
@@ -511,7 +504,7 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
       finish();
     };
     stage.addEventListener('transitionend', onEnd);
-    window.setTimeout(finish, 460);
+    window.setTimeout(finish, 380);
   };
 
   const showSuccess = (els: NonNullable<ReturnType<typeof getEls>>) => {
@@ -624,7 +617,7 @@ const endpoint = site.contactEndpoint || `https://formsubmit.co/ajax/${site.emai
     window.setTimeout(() => {
       dialog.removeEventListener('animationend', onEnd);
       finish();
-    }, 640);
+    }, 280);
   };
 
   const openContactModal = () => {
