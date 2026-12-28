@@ -20,7 +20,27 @@ export async function getWorks(): Promise<Work[]> {
 
 export async function getPosts(): Promise<Post[]> {
   const posts = await getCollection('posts', visible);
-  return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  const byDateDesc = posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  // 同一系列整体保持最新日期所在的排序位置，系列内部按 seriesPart 升序（如：上 → 下）
+  const result = [...byDateDesc];
+  const indicesBySeries = new Map<string, number[]>();
+  result.forEach((post, index) => {
+    const key = post.data.series;
+    if (!key) return;
+    const list = indicesBySeries.get(key) ?? [];
+    list.push(index);
+    indicesBySeries.set(key, list);
+  });
+  for (const indices of indicesBySeries.values()) {
+    if (indices.length < 2) continue;
+    const sorted = indices
+      .map((i) => result[i])
+      .sort((a, b) => (a.data.seriesPart ?? Infinity) - (b.data.seriesPart ?? Infinity));
+    indices.forEach((pos, idx) => {
+      result[pos] = sorted[idx];
+    });
+  }
+  return result;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });

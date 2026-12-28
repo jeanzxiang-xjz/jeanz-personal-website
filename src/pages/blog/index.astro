@@ -1,8 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
+import PostCard from '../../components/PostCard.astro';
 import { site } from '../../data/site';
-import { formatDate, getPosts, isoDate } from '../../lib/content';
+import { getPosts } from '../../lib/content';
 import { buildCollectionGraph, normalizeOrigin } from '../../lib/seo';
 
 const posts = await getPosts();
@@ -21,7 +22,7 @@ const jsonLd = buildCollectionGraph(normalizeOrigin(Astro.site), {
 
 <Base title="文章" description={pageDescription} jsonLd={jsonLd}>
   <section class="container-page py-12 sm:py-16">
-    <header class="mb-10 flex flex-wrap items-end justify-between gap-4" data-reveal>
+    <header class="mb-12 flex flex-wrap items-end justify-between gap-4" data-reveal>
       <div>
         <h1 class="type-page-title text-foreground">文章</h1>
         <p class="type-lead mt-3">技术沉淀、工程思考与一些工具心得</p>
@@ -42,35 +43,11 @@ const jsonLd = buildCollectionGraph(normalizeOrigin(Astro.site), {
           </div>
         </div>
       ) : (
-        <ul class="grid">
+        <div class="grid grid-cols-1 gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
-            <li class="border-t last:border-b" data-reveal>
-              <a href={`/blog/${post.id}`} class="group grid gap-1 py-6 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-start sm:gap-8">
-                <time datetime={isoDate(post.data.pubDate)} class="pt-1 font-mono text-xs text-muted-foreground tabular-nums">
-                  {formatDate(post.data.pubDate)}
-                </time>
-                <div class="min-w-0 max-w-3xl">
-                  <h2 class="type-heading flex flex-wrap items-center gap-2 text-foreground transition-colors group-hover:text-accent">
-                    {post.data.title}
-                    {post.data.draft && <span class="tag bg-amber-500/20 font-normal">草稿</span>}
-                  </h2>
-                  <p class="mt-1.5 text-sm leading-[1.6] text-secondary-foreground">{post.data.description}</p>
-                  {post.data.tags.length > 0 && (
-                    <ul class="mt-2.5 flex flex-wrap gap-1.5">
-                      {post.data.tags.map((tag) => (
-                        <li class="tag">{tag}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <span class="hidden shrink-0 items-center gap-1 pt-1 font-mono text-xs font-medium text-secondary-foreground transition-colors group-hover:text-foreground md:inline-flex">
-                  <span>阅读全文</span>
-                  <span class="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">→</span>
-                </span>
-              </a>
-            </li>
+            <PostCard post={post} headingLevel="h2" reveal />
           ))}
-        </ul>
+        </div>
       )
     }
   </section>

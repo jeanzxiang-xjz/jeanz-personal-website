@@ -38,8 +38,8 @@ const jsonLd = buildHomeGraph(normalizeOrigin(Astro.site), works);
         />
         <div
           class:list={[
-            'grid gap-4',
-            posts.length === 1 ? 'grid-cols-1' : posts.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3',
+            'grid gap-x-7 gap-y-12',
+            posts.length === 1 ? 'grid-cols-1' : posts.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3',
           ]}
         >
           {posts.map((post) => (
