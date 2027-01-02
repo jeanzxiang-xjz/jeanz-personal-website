@@ -1,16 +1,30 @@
 import { animate, utils, type JSAnimation } from 'animejs';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
+import {
+  addIsoDays,
   buildCalendarGrid,
+  computeHeatmapInsights,
   computeQuantileThresholds,
   computeStreaks,
+  findMonthIndex,
   formatClientName,
   formatCompactTokens,
-  formatDateCn,
+  formatDayParts,
   formatRelativeTime,
   parseTokenActivityPayload,
   type ActivityDay,
   type CalendarCell,
+  type HeatmapInsights,
   type ModelShare,
   type TokenActivityData,
   type TokenBreakdown,
@@ -24,12 +38,27 @@ interface Props {
 
 interface TooltipState {
   cell: CalendarCell;
-  x: number;
-  y: number;
-  placeBelow: boolean;
   pinned: boolean;
+  /** 渐进披露第二层：模型明细与 Token 构成 */
+  expanded: boolean;
   visible: boolean;
 }
+
+type TipSide = 'right' | 'left' | 'below' | 'above';
+
+const TIP_GAP = 10;
+const VIEWPORT_MARGIN = 12;
+/** 与 token-activity.css 中的窄屏断点保持一致 */
+const DOCK_QUERY = '(max-width: 639px)';
+/** 行标签只常驻一、三、五，其余在准星命中该行时才浮现 */
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const ARROW_DAY_STEP: Record<string, number> = {
+  ArrowLeft: -7,
+  ArrowRight: 7,
+  ArrowUp: -1,
+  ArrowDown: 1,
+};
 
 const MAX_CLIENT_PILLS = 4;
 const MODEL_SLOTS = [0, 1, 2, 3] as const;
@@ -152,8 +181,8 @@ function ModelName({ name, className }: { name: string; className?: string }) {
 
 const fmtInt = (v: number) => String(Math.round(v));
 const fmtPct = (v: number) => `${v.toFixed(1)}%`;
-const fmtTipTokens = (v: number) => `${formatCompactTokens(v)} tokens`;
-const fmtTipMsgs = (v: number) => `${Math.max(1, Math.round(v)).toLocaleString('en-US')} 次对话`;
+const fmtRatio = (v: number) => `${v >= 10 ? Math.round(v) : v.toFixed(1)}×`;
+const fmtShare = (v: number) => (v > 0 && v < 1 ? '<1%' : `${Math.round(v)}%`);
 
 /**
  * 固定 4 槽位 + 其他 暖琥珀模型占比条：
@@ -324,6 +353,198 @@ function getDayDetailsForClient(
   };
 }
 
+type DayDetails = NonNullable<ReturnType<typeof getDayDetailsForClient>>;
+
+function TipHeader({
+  cell,
+  pinned,
+  onPrev,
+  onNext,
+  onClose,
+}: {
+  cell: CalendarCell;
+  pinned: boolean;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onClose: () => void;
+}) {
+  const { day, weekday, year } = formatDayParts(cell.date);
+  return (
+    <div className="ta-tip-head">
+      <span className="ta-tip-swatch" data-level={cell.level} aria-hidden="true" />
+      <span className="ta-tip-date">{day}</span>
+      <span className="ta-tip-weekday">{weekday}</span>
+      {pinned ? (
+        <span className="ta-tip-actions">
+          <button type="button" aria-label="上一个活跃日" disabled={!onPrev} onClick={onPrev}>
+            <TipIcon path="M10 3.5 5.5 8l4.5 4.5" />
+          </button>
+          <button type="button" aria-label="下一个活跃日" disabled={!onNext} onClick={onNext}>
+            <TipIcon path="M6 3.5 10.5 8 6 12.5" />
+          </button>
+          <button type="button" aria-label="关闭" onClick={onClose}>
+            <TipIcon path="m4 4 8 8M12 4l-8 8" />
+          </button>
+        </span>
+      ) : (
+        <span className="ta-tip-year">{year}</span>
+      )}
+    </div>
+  );
+}
+
+function TipIcon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+      <path d={path} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function TipBody({
+  details,
+  insights,
+  date,
+  row,
+  col,
+  pinned,
+  expanded,
+  detailsRef,
+  onToggle,
+}: {
+  details: DayDetails;
+  insights: HeatmapInsights;
+  date: string;
+  row: number;
+  col: number;
+  pinned: boolean;
+  expanded: boolean;
+  detailsRef: RefObject<HTMLDivElement | null>;
+  onToggle: () => void;
+}) {
+  const ratio = insights.dailyAverage > 0 ? details.tokens / insights.dailyAverage : 0;
+  const weekday = insights.weekdays[row];
+  const week = insights.weeks[col];
+  const lead = details.models[0];
+  const bd = details.breakdown;
+  const parts = [
+    { label: '缓存读', value: bd.cacheRead },
+    { label: '缓存写', value: bd.cacheWrite },
+    { label: '输入', value: bd.input },
+    { label: '输出', value: bd.output },
+    { label: '推理', value: bd.reasoning },
+  ].filter((p) => p.value > 0);
+
+  return (
+    <>
+      <div className="ta-tip-metric">
+        <AnimatedNumber
+          value={details.tokens}
+          format={formatCompactTokens}
+          duration={320}
+          className="ta-tip-tokens"
+        />
+        <span className="ta-tip-unit">tokens</span>
+        <span className="ta-tip-ratio" data-up={ratio >= 1 ? 'true' : 'false'}>
+          <TipIcon path={ratio >= 1 ? 'M4.5 11.5l7-7M6 4.5h5.5V10' : 'M4.5 4.5l7 7M11.5 6v5.5H6'} />
+          {fmtRatio(ratio)}
+        </span>
+      </div>
+      <p className="ta-tip-sub">
+        日均 {formatCompactTokens(insights.dailyAverage)}
+        {details.messages > 0 && ` · ${details.messages.toLocaleString('en-US')} 次对话`}
+      </p>
+
+      <dl className="ta-tip-stats">
+        <div>
+          <dt>{formatDayParts(date).weekday}均值</dt>
+          <dd>
+            <strong>{formatCompactTokens(weekday.value)}</strong>
+            <span>
+              #{weekday.rank} / {insights.activeWeekdays}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>当周合计</dt>
+          <dd>
+            <strong>{formatCompactTokens(week.value)}</strong>
+            <span>
+              #{week.rank} / {insights.activeWeeks}
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      <dl className="ta-tip-facts">
+        <div>
+          <dt>近一年排名</dt>
+          <dd>
+            <strong>#{insights.dayRank.get(date)}</strong> / {insights.activeDays} 天
+          </dd>
+        </div>
+        {lead && (
+          <div data-collapsed={expanded ? 'true' : 'false'}>
+            <dt>主力模型</dt>
+            <dd title={lead.model}>{lead.model}</dd>
+          </div>
+        )}
+      </dl>
+
+      <div
+        ref={detailsRef}
+        id="ta-tip-details"
+        className="ta-tip-details"
+        data-open={expanded ? 'true' : 'false'}
+        inert={!expanded}
+      >
+        <div>
+          <ul className="ta-tip-models">
+            {details.models.map((m) => {
+              const share = (m.tokens / details.tokens) * 100;
+              return (
+                <li key={`${m.clientLabel}-${m.model}`}>
+                  <span className="ta-tip-model-name" title={`${m.clientLabel} · ${m.model}`}>
+                    {m.model}
+                  </span>
+                  <span className="ta-tip-model-val">{formatCompactTokens(m.tokens)}</span>
+                  <span className="ta-tip-model-share">{fmtShare(share)}</span>
+                  <span className="ta-tip-model-track" aria-hidden="true">
+                    <span style={{ width: `${Math.min(100, share)}%` }} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <dl className="ta-tip-parts">
+            {parts.map((p) => (
+              <div key={p.label}>
+                <dt>{p.label}</dt>
+                <dd>{formatCompactTokens(p.value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+
+      {pinned ? (
+        <button
+          type="button"
+          className="ta-tip-toggle"
+          aria-expanded={expanded}
+          aria-controls="ta-tip-details"
+          onClick={onToggle}
+        >
+          {expanded ? '收起明细' : '模型与构成明细'}
+          <TipIcon path="M4 6.5 8 10.5l4-4" />
+        </button>
+      ) : (
+        <p className="ta-tip-hint">点击格子固定并查看明细</p>
+      )}
+    </>
+  );
+}
+
 export default function TokenActivity({ initialData, liveEndpoint = '/token-activity.json' }: Props) {
   const [data, setData] = useState<TokenActivityData>(initialData);
   const [isLive, setIsLive] = useState(false);
@@ -333,6 +554,7 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
   const [lockedLevel, setLockedLevel] = useState<number | null>(null);
   const shownLevel = hoverLevel ?? lockedLevel;
   const [tipState, setTipState] = useState<TooltipState | null>(null);
+  const [rovingDate, setRovingDate] = useState<string | null>(null);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -358,6 +580,11 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
   const tipFadeAnimRef = useRef<JSAnimation | null>(null);
   const tipWasVisibleRef = useRef(false);
   const tipGenRef = useRef(0);
+  const tipTargetRef = useRef<{ x: number; y: number } | null>(null);
+  const tipDetailsRef = useRef<HTMLDivElement>(null);
+  const tipPlacementRef = useRef<{ side: TipSide; pinned: boolean } | null>(null);
+  /** 由浮层内按钮步进日期时置位：浮层尽量原地不动，连续点按不会丢失按钮 */
+  const holdPlacementRef = useRef(false);
   const hoverEnterTimerRef = useRef<number | undefined>(undefined);
   const hoverLeaveTimerRef = useRef<number | undefined>(undefined);
   const cellAnchorElRef = useRef<HTMLElement | null>(null);
@@ -396,6 +623,15 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
     return () => controller.abort();
   }, [liveEndpoint, initialData]);
 
+  // 横向可滚动时，用边缘渐隐提示还有更多月份
+  const syncScrollFade = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    el.dataset.fadeStart = String(max > 4 && el.scrollLeft > 4);
+    el.dataset.fadeEnd = String(max > 4 && el.scrollLeft < max - 4);
+  }, []);
+
   // 移动端窄屏自动将横向滚动条定位到最新活跃月份（最右侧）
   useEffect(() => {
     const el = scrollRef.current;
@@ -403,7 +639,8 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
     if (el.scrollWidth > el.clientWidth + 4) {
       el.scrollLeft = el.scrollWidth - el.clientWidth;
     }
-  }, [data.chartRange.end]);
+    syncScrollFade();
+  }, [data.chartRange.end, syncScrollFade]);
 
   // 按所选客户端派生热力图网格与汇总指标
   const view = useMemo(() => {
@@ -484,6 +721,18 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
       topModels,
     };
   }, [data, selectedClient]);
+
+  const insights = useMemo(() => computeHeatmapInsights(view.weeks), [view.weeks]);
+
+  const cellIndex = useMemo(() => {
+    const map = new Map<string, { cell: CalendarCell; col: number; row: number }>();
+    view.weeks.forEach((week, col) =>
+      week.forEach((cell, row) => {
+        if (cell.inRange) map.set(cell.date, { cell, col, row });
+      }),
+    );
+    return map;
+  }, [view.weeks]);
 
   const topClients = useMemo(() => data.clients.slice(0, MAX_CLIENT_PILLS), [data.clients]);
 
@@ -698,19 +947,82 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
     [clearHoverTimers],
   );
 
-  const computeCellPosition = useCallback((el: HTMLElement) => {
+  /**
+   * 宽屏：浮层落在格子右下侧，让准星的整行保持可见；右侧放不下再翻到左侧。
+   * 窄屏：浮层停靠在整张热力图的下方或上方，始终不遮挡网格。
+   */
+  const computePlacement = useCallback((pinned: boolean, hold: boolean) => {
     const wrap = wrapRef.current;
-    if (!wrap) return { x: 0, y: 0, placeBelow: false };
+    const card = tipCardRef.current;
+    const anchor = cellAnchorElRef.current;
+    const scroller = scrollRef.current;
+    if (!wrap || !card || !anchor || !scroller) return null;
+
     const wrapRect = wrap.getBoundingClientRect();
-    const cellRect = el.getBoundingClientRect();
-    const centerX = cellRect.left - wrapRect.left + cellRect.width / 2;
-    const tipWidth = Math.min(256, wrapRect.width);
-    const left = Math.max(0, Math.min(wrapRect.width - tipWidth + 12, centerX - tipWidth / 2));
-    const placeBelow = cellRect.top < 210;
-    const anchorY = placeBelow
-      ? cellRect.bottom - wrapRect.top + 10
-      : cellRect.top - wrapRect.top - 10;
-    return { x: Math.round(left), y: Math.round(anchorY), placeBelow };
+    const cellRect = anchor.getBoundingClientRect();
+    const cardW = card.offsetWidth;
+    // 明细区有高度过渡，按过渡结束后的高度定位，避免展开途中二次位移
+    const details = tipDetailsRef.current;
+    const cardH = details
+      ? card.offsetHeight -
+        details.offsetHeight +
+        (details.dataset.open === 'true' ? (details.firstElementChild?.scrollHeight ?? 0) : 0)
+      : card.offsetHeight;
+    const viewW = document.documentElement.clientWidth;
+    const viewH = window.innerHeight;
+    const topLimit = (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0) + 8;
+    const prev = tipPlacementRef.current;
+    const kept = pinned && prev?.pinned ? prev.side : null;
+
+    let side: TipSide;
+    let left: number;
+    let top: number;
+
+    if (window.matchMedia(DOCK_QUERY).matches) {
+      const board = scroller.getBoundingClientRect();
+      const below = board.bottom + TIP_GAP;
+      const above = board.top - TIP_GAP - cardH;
+      if (kept === 'below' || kept === 'above') side = kept;
+      else side = below + cardH > viewH - VIEWPORT_MARGIN && above >= topLimit ? 'above' : 'below';
+      left = wrapRect.left;
+      top = side === 'below' ? below : above;
+    } else {
+      const right = cellRect.right + TIP_GAP;
+      side = right + cardW <= viewW - VIEWPORT_MARGIN ? 'right' : 'left';
+      left = side === 'right' ? right : Math.max(VIEWPORT_MARGIN, cellRect.left - TIP_GAP - cardW);
+      top = Math.max(topLimit, Math.min(cellRect.bottom + 4, viewH - VIEWPORT_MARGIN - cardH));
+
+      const last = tipTargetRef.current;
+      if (hold && last && (kept === 'left' || kept === 'right')) {
+        const heldLeft = wrapRect.left + last.x;
+        const heldTop = wrapRect.top + last.y;
+        const coversCell =
+          cellRect.right + 4 > heldLeft &&
+          cellRect.left - 4 < heldLeft + cardW &&
+          cellRect.bottom + 4 > heldTop &&
+          cellRect.top - 4 < heldTop + cardH;
+        if (!coversCell) {
+          side = kept;
+          left = heldLeft;
+          top = heldTop;
+        }
+      }
+    }
+
+    tipPlacementRef.current = { side, pinned };
+    return {
+      side,
+      x: Math.round(left - wrapRect.left),
+      y: Math.round(top - wrapRect.top),
+      caretX: Math.round(cellRect.left + cellRect.width / 2 - left),
+    };
+  }, []);
+
+  const applyPlacementStyle = useCallback((side: TipSide, caretX: number) => {
+    const card = tipCardRef.current;
+    if (!card) return;
+    card.dataset.side = side;
+    card.style.setProperty('--ta-caret-x', `${caretX}px`);
   }, []);
 
   const dismissTooltip = useCallback(
@@ -722,7 +1034,7 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
         setTipState(null);
         return;
       }
-      setTipState((prev) => (prev && prev.visible ? { ...prev, visible: false, pinned: false } : prev));
+      setTipState((prev) => (prev && prev.visible ? { ...prev, visible: false } : prev));
     },
     [clearHoverTimers],
   );
@@ -733,18 +1045,12 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
       if (tipState?.pinned && tipState.visible) return;
       const open = () => {
         cellAnchorElRef.current = el;
-        const pos = computeCellPosition(el);
-        setTipState({
-          cell,
-          ...pos,
-          pinned: false,
-          visible: true,
-        });
+        setTipState({ cell, pinned: false, expanded: false, visible: true });
       };
       if (immediate || tipState?.visible) open();
       else hoverEnterTimerRef.current = window.setTimeout(open, 55);
     },
-    [clearHoverTimers, computeCellPosition, tipState?.pinned, tipState?.visible],
+    [clearHoverTimers, tipState?.pinned, tipState?.visible],
   );
 
   const scheduleHoverDismiss = useCallback(() => {
@@ -766,15 +1072,54 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
         return;
       }
       cellAnchorElRef.current = el;
-      const pos = computeCellPosition(el);
       setTipState({
         cell,
-        ...pos,
         pinned: true,
+        // 窄屏先给摘要，由用户主动展开；已展开时切换日期则保持展开
+        expanded:
+          tipState?.pinned && tipState.visible
+            ? tipState.expanded
+            : !window.matchMedia(DOCK_QUERY).matches,
         visible: true,
       });
     },
-    [clearHoverTimers, computeCellPosition, dismissTooltip, tipState],
+    [clearHoverTimers, dismissTooltip, tipState],
+  );
+
+  /** 由浮层内的步进按钮或「峰值」入口跳转到某一天，必要时先把该列滚入可视区 */
+  const jumpToDate = useCallback(
+    (date: string) => {
+      const entry = cellIndex.get(date);
+      const el = gridRef.current?.querySelector<HTMLElement>(`[data-date="${date}"]`);
+      const scroller = scrollRef.current;
+      if (!entry || !el || !scroller) return;
+      const port = scroller.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      const edge = 28;
+      if (rect.left < port.left + edge || rect.right > port.right - edge) {
+        scroller.scrollLeft += rect.left + rect.width / 2 - (port.left + port.width / 2);
+      }
+      setRovingDate(date);
+      if (tipState?.visible && tipState.pinned && tipState.cell.date === date) return;
+      pinCell(entry.cell, el);
+    },
+    [cellIndex, pinCell, tipState],
+  );
+
+  const onGridKeyDown = useCallback(
+    (e: ReactKeyboardEvent<HTMLDivElement>) => {
+      const step = ARROW_DAY_STEP[e.key];
+      const from = e.target instanceof HTMLElement ? e.target.dataset.date : undefined;
+      if (!step || !from) return;
+      e.preventDefault();
+      const next = addIsoDays(from, step);
+      const entry = cellIndex.get(next);
+      const el = gridRef.current?.querySelector<HTMLElement>(`[data-date="${next}"]`);
+      if (!entry || !el) return;
+      el.focus();
+      if (tipState?.pinned && tipState.visible) pinCell(entry.cell, el);
+    },
+    [cellIndex, pinCell, tipState?.pinned, tipState?.visible],
   );
 
   // 同步驱动单层毛玻璃浮层的坐标阻尼滑行与柔光出入场动画
@@ -782,59 +1127,20 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
     const card = tipCardRef.current;
     if (!tipState || !card) {
       tipWasVisibleRef.current = false;
+      tipPlacementRef.current = null;
       return;
     }
 
     const reduced = prefersReducedMotion();
     const gen = ++tipGenRef.current;
-    const cardH = card.offsetHeight;
-    const targetX = tipState.x;
-    const targetY = tipState.placeBelow ? tipState.y : tipState.y - cardH;
+    tipMoveAnimRef.current?.cancel();
+    tipFadeAnimRef.current?.cancel();
 
-    if (tipState.visible) {
-      if (!tipWasVisibleRef.current) {
-        tipMoveAnimRef.current?.cancel();
-        tipFadeAnimRef.current?.cancel();
-        tipWasVisibleRef.current = true;
-
-        if (reduced) {
-          utils.set(card, { translateX: targetX, translateY: targetY, opacity: 1, scale: 1 });
-        } else {
-          const enterOffset = tipState.placeBelow ? -7 : 7;
-          utils.set(card, { translateX: targetX, translateY: targetY + enterOffset, opacity: 0, scale: 0.94 });
-          tipFadeAnimRef.current = animate(card, {
-            translateY: targetY,
-            opacity: 1,
-            scale: 1,
-            duration: 300,
-            ease: 'outExpo',
-          });
-        }
-      } else {
-        tipMoveAnimRef.current?.cancel();
-        tipFadeAnimRef.current?.cancel();
-        if (reduced) {
-          utils.set(card, { translateX: targetX, translateY: targetY, opacity: 1, scale: 1 });
-        } else {
-          tipMoveAnimRef.current = animate(card, {
-            translateX: targetX,
-            translateY: targetY,
-            opacity: 1,
-            scale: 1,
-            duration: 340,
-            ease: 'outExpo',
-          });
-        }
-      }
-    } else {
-      tipMoveAnimRef.current?.cancel();
-      tipFadeAnimRef.current?.cancel();
-      const exitOffset = tipState.placeBelow ? -5 : 5;
+    if (!tipState.visible) {
       tipFadeAnimRef.current = animate(card, {
-        translateY: targetY + exitOffset,
         opacity: 0,
-        scale: 0.96,
-        duration: 210,
+        scale: 0.97,
+        duration: 170,
         ease: 'outQuad',
         onComplete: () => {
           if (tipGenRef.current === gen) {
@@ -843,17 +1149,52 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
           }
         },
       });
+      return;
     }
-  }, [tipState?.x, tipState?.y, tipState?.visible, tipState?.placeBelow, tipState?.cell.date]);
+
+    const place = computePlacement(tipState.pinned, holdPlacementRef.current);
+    holdPlacementRef.current = false;
+    if (!place) return;
+    applyPlacementStyle(place.side, place.caretX);
+    tipTargetRef.current = { x: place.x, y: place.y };
+    const target = { translateX: place.x, translateY: place.y, opacity: 1, scale: 1 };
+    const entering = !tipWasVisibleRef.current;
+    tipWasVisibleRef.current = true;
+
+    if (reduced) {
+      utils.set(card, target);
+    } else if (entering) {
+      const dx = place.side === 'right' ? -6 : place.side === 'left' ? 6 : 0;
+      const dy = place.side === 'above' ? 6 : -6;
+      utils.set(card, {
+        translateX: place.x + dx,
+        translateY: place.y + dy,
+        opacity: 0,
+        scale: 0.95,
+      });
+      tipFadeAnimRef.current = animate(card, { ...target, duration: 280, ease: 'outExpo' });
+    } else {
+      tipMoveAnimRef.current = animate(card, { ...target, duration: 340, ease: 'outExpo' });
+    }
+  }, [
+    tipState?.visible,
+    tipState?.pinned,
+    tipState?.expanded,
+    tipState?.cell.date,
+    computePlacement,
+    applyPlacementStyle,
+  ]);
 
   // 点击外部或按 Esc 关闭浮层
   useEffect(() => {
     if (!tipState?.visible) return;
-    const onPointerDown = (e: PointerEvent) => {
+    // 触摸按下可能只是要滚动页面（此时会触发 pointercancel），等抬起确认是点按再关闭
+    const onOutsidePointer = (e: PointerEvent) => {
+      if ((e.type === 'pointerdown') !== (e.pointerType === 'mouse')) return;
       if (
         !(e.target instanceof Element) ||
         !wrapRef.current?.contains(e.target) ||
-        !e.target.closest('.ta-cell, .ta-tooltip')
+        !e.target.closest('.ta-cell, .ta-tooltip, .ta-peak')
       ) {
         dismissTooltip();
       }
@@ -866,41 +1207,61 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
         dismissTooltip();
       }
     };
-    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('pointerdown', onOutsidePointer);
+    document.addEventListener('pointerup', onOutsidePointer);
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('pointerdown', onOutsidePointer);
+      document.removeEventListener('pointerup', onOutsidePointer);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [tipState?.visible, dismissTooltip]);
 
-  // 滚动或改变窗口大小时同步校准已固定的浮层坐标
-  const syncPinnedPosition = useCallback(() => {
+  const syncTipToScroll = useCallback(() => {
     const el = cellAnchorElRef.current;
+    const card = tipCardRef.current;
     const port = scrollRef.current?.getBoundingClientRect();
-    if (!el || !port || !tipState?.visible) return;
+    if (!el || !card || !port || !tipState?.visible) return;
     const rect = el.getBoundingClientRect();
+    const onScreen = (r: DOMRect) => r.bottom > 0 && r.top < window.innerHeight;
+    // 小屏上往下滚去读明细时格子会先离屏，固定的浮层只要自身还可见就保留
     const inViewport =
       rect.right > port.left &&
       rect.left < port.right &&
-      rect.bottom > 0 &&
-      rect.top < window.innerHeight;
-    if (!tipState.pinned || !inViewport) {
+      (onScreen(rect) || (tipState.pinned && onScreen(card.getBoundingClientRect())));
+    if (!inViewport || (!tipState.pinned && document.activeElement !== el)) {
       dismissTooltip();
       return;
     }
-    const pos = computeCellPosition(el);
-    setTipState((prev) => (prev && prev.visible ? { ...prev, ...pos } : prev));
-  }, [computeCellPosition, dismissTooltip, tipState?.pinned, tipState?.visible]);
+    // 浮层随容器一起滚动，只有横滑网格时尖角需要重新对准所在列
+    const wrapLeft = wrapRef.current?.getBoundingClientRect().left ?? 0;
+    const cardLeft = wrapLeft + (tipTargetRef.current?.x ?? 0);
+    card.style.setProperty('--ta-caret-x', `${Math.round(rect.left + rect.width / 2 - cardLeft)}px`);
+  }, [dismissTooltip, tipState?.pinned, tipState?.visible]);
+
+  // 布局改变后重新选择停靠方向并即时归位
+  const syncTipToLayout = useCallback(() => {
+    syncScrollFade();
+    const card = tipCardRef.current;
+    if (!card || !tipState?.visible) return;
+    tipPlacementRef.current = null;
+    const place = computePlacement(tipState.pinned, false);
+    if (!place) return;
+    applyPlacementStyle(place.side, place.caretX);
+    tipTargetRef.current = { x: place.x, y: place.y };
+    tipMoveAnimRef.current?.cancel();
+    tipFadeAnimRef.current?.cancel();
+    utils.set(card, { translateX: place.x, translateY: place.y, opacity: 1, scale: 1 });
+  }, [applyPlacementStyle, computePlacement, syncScrollFade, tipState?.pinned, tipState?.visible]);
 
   useEffect(() => {
-    window.addEventListener('resize', syncPinnedPosition);
-    window.addEventListener('scroll', syncPinnedPosition, { passive: true });
+    window.addEventListener('resize', syncTipToLayout);
+    window.addEventListener('scroll', syncTipToScroll, { passive: true });
     return () => {
-      window.removeEventListener('resize', syncPinnedPosition);
-      window.removeEventListener('scroll', syncPinnedPosition);
+      window.removeEventListener('resize', syncTipToLayout);
+      window.removeEventListener('scroll', syncTipToScroll);
     };
-  }, [syncPinnedPosition]);
+  }, [syncTipToLayout, syncTipToScroll]);
 
   const selectClient = useCallback(
     (client: string) => {
@@ -914,6 +1275,24 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
     () => (tipState ? getDayDetailsForClient(tipState.cell.day, selectedClient) : null),
     [tipState, selectedClient],
   );
+
+  const focus = tipState?.visible ? (cellIndex.get(tipState.cell.date) ?? null) : null;
+  const focusMonth = focus ? findMonthIndex(view.months, focus.cell.date, focus.col) : -1;
+  const tabStopDate = rovingDate && cellIndex.has(rovingDate) ? rovingDate : data.chartRange.end;
+
+  // 浮层退场动画期间 focus 已清空，内容仍需按原日期渲染
+  const tipEntry = tipState ? cellIndex.get(tipState.cell.date) : undefined;
+  const activeDates = useMemo(
+    () => [...cellIndex.values()].filter((e) => e.cell.tokens > 0).map((e) => e.cell.date),
+    [cellIndex],
+  );
+  const prevActive = tipState ? activeDates.findLast((d) => d < tipState.cell.date) : undefined;
+  const nextActive = tipState ? activeDates.find((d) => d > tipState.cell.date) : undefined;
+
+  const stepTo = (date: string) => {
+    holdPlacementRef.current = true;
+    jumpToDate(date);
+  };
 
   const syncLabel = isLive ? 'Live' : formatRelativeTime(data.updatedAt);
   const gridColsStyle = { gridTemplateColumns: `repeat(${view.weeks.length}, minmax(0, 1fr))` };
@@ -996,80 +1375,107 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
       </div>
 
       {/* 2. 53 周 × 7 天琥珀橙热力图主体 */}
-      <div
-        ref={scrollRef}
-        className="ta-scroll"
-        onScroll={syncPinnedPosition}
-        onPointerLeave={() => {
-          if (!tipState?.pinned) scheduleHoverDismiss();
-        }}
-        onBlur={(e) => {
-          if (!tipState?.pinned && !e.currentTarget.contains(e.relatedTarget)) {
-            dismissTooltip();
-          }
-        }}
-      >
-        <div className="ta-board">
-          <div className="ta-months" style={gridColsStyle} aria-hidden="true">
-            {view.months.map((m) => (
-              <span
-                key={`${m.weekIndex}-${m.label}`}
-                className="ta-month-label"
-                style={{ gridColumnStart: m.weekIndex + 1 }}
-              >
-                {m.label}
-              </span>
-            ))}
-          </div>
+      <div className="ta-canvas">
+        <div className="ta-days" aria-hidden="true">
+          {WEEKDAY_LABELS.map((label, row) => (
+            <span
+              key={label}
+              data-rest={row % 2 === 1 ? 'true' : 'false'}
+              data-lit={focus?.row === row ? 'true' : 'false'}
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+        <div
+          ref={scrollRef}
+          className="ta-scroll"
+          onScroll={() => {
+            syncScrollFade();
+            syncTipToScroll();
+          }}
+          onPointerLeave={() => {
+            if (!tipState?.pinned) scheduleHoverDismiss();
+          }}
+          onBlur={(e) => {
+            if (!tipState?.pinned && !e.currentTarget.contains(e.relatedTarget)) {
+              dismissTooltip();
+            }
+          }}
+        >
+          <div className="ta-board">
+            <div className="ta-months" style={gridColsStyle} aria-hidden="true">
+              {view.months.map((m, i) => (
+                <span
+                  key={`${m.weekIndex}-${m.label}`}
+                  className="ta-month-label"
+                  data-lit={focusMonth === i ? 'true' : 'false'}
+                  style={{ gridColumnStart: m.weekIndex + 1 }}
+                >
+                  {m.label}
+                </span>
+              ))}
+            </div>
 
-          <div
-            ref={gridRef}
-            className="ta-grid"
-            style={gridColsStyle}
-            role="grid"
-            aria-label="过去一年每日 Token 消耗热力图"
-          >
-            {view.weeks.map((week, wIdx) => (
-              <div key={week[0]?.date ?? wIdx} className="ta-week" role="row">
-                {week.map((cell, rIdx) => {
-                  const isActive = Boolean(tipState?.visible && tipState.cell.date === cell.date);
-                  const isDim = shownLevel !== null && cell.level !== shownLevel;
-                  return (
-                    <button
-                      key={cell.date}
-                      type="button"
-                      className="ta-cell"
-                      data-date={cell.date}
-                      data-col={wIdx}
-                      data-row={rIdx}
-                      data-level={cell.level}
-                      data-in-range={cell.inRange ? 'true' : 'false'}
-                      data-active={isActive ? 'true' : 'false'}
-                      data-dim={isDim ? 'true' : 'false'}
-                      tabIndex={cell.inRange && cell.tokens > 0 ? 0 : -1}
-                      aria-label={
-                        cell.tokens > 0
-                          ? `${cell.date}：消耗 ${formatCompactTokens(cell.tokens)} tokens`
-                          : `${cell.date}：无记录`
-                      }
-                      onPointerEnter={(e) => {
-                        if (cell.inRange && e.pointerType === 'mouse') {
-                          previewCell(cell, e.currentTarget);
+            <div
+              ref={gridRef}
+              className="ta-grid"
+              style={gridColsStyle}
+              role="grid"
+              data-focus={focus ? 'true' : 'false'}
+              onKeyDown={onGridKeyDown}
+              aria-label="过去一年每日 Token 消耗热力图"
+            >
+              {view.weeks.map((week, wIdx) => (
+                <div key={week[0]?.date ?? wIdx} className="ta-week"
+                  role="row"
+                  style={{ '--ta-col': wIdx } as CSSProperties}
+                >
+                  {week.map((cell, rIdx) => {
+                    const isActive = focus?.cell.date === cell.date;
+                    const isCross = focus !== null && (focus.col === wIdx || focus.row === rIdx);
+                    const isDim = !focus && shownLevel !== null && cell.level !== shownLevel;
+                    return (
+                      <button
+                        key={cell.date}
+                        type="button"
+                        role="gridcell"
+                        aria-selected={isActive && tipState?.pinned}
+                        className="ta-cell"
+                        data-date={cell.date}
+                        data-col={wIdx}
+                        data-row={rIdx}
+                        data-level={cell.level}
+                        data-in-range={cell.inRange ? 'true' : 'false'}
+                        data-active={isActive ? 'true' : 'false'}
+                        data-cross={isCross ? 'true' : 'false'}
+                        data-dim={isDim ? 'true' : 'false'}
+                        tabIndex={cell.date === tabStopDate ? 0 : -1}
+                        aria-label={
+                          cell.tokens > 0
+                            ? `${cell.date}：消耗 ${formatCompactTokens(cell.tokens)} tokens`
+                            : `${cell.date}：无记录`
                         }
-                      }}
-                      onFocus={(e) => {
-                        if (cell.inRange && e.currentTarget.matches(':focus-visible')) {
-                          previewCell(cell, e.currentTarget, true);
-                        }
-                      }}
-                      onClick={(e) => {
-                        if (cell.inRange) pinCell(cell, e.currentTarget);
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            ))}
+                        onPointerEnter={(e) => {
+                          if (cell.inRange && e.pointerType === 'mouse') {
+                            previewCell(cell, e.currentTarget);
+                          }
+                        }}
+                        onFocus={(e) => {
+                          setRovingDate(cell.date);
+                          if (cell.inRange && e.currentTarget.matches(':focus-visible')) {
+                            previewCell(cell, e.currentTarget, true);
+                          }
+                        }}
+                        onClick={(e) => {
+                          if (cell.inRange) pinCell(cell, e.currentTarget);
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -1167,7 +1573,12 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
                 </span>
               )}
               {view.peakDay && (
-                <span title={`单日峰值：${view.peakDay.date}`}>
+                <button
+                  type="button"
+                  className="ta-peak"
+                  title={`在热力图中定位单日峰值：${view.peakDay.date}`}
+                  onClick={() => view.peakDay && jumpToDate(view.peakDay.date)}
+                >
                   峰值{' '}
                   <AnimatedNumber
                     value={view.peakDay.tokens}
@@ -1175,116 +1586,57 @@ export default function TokenActivity({ initialData, liveEndpoint = '/token-acti
                     duration={500}
                     className="ta-num"
                   />
-                </span>
+                </button>
               )}
             </div>
           </div>
         </div>
       )}
 
-      {/* 5. 单层直驱毛玻璃单日详情浮层（阻尼滑行跟随 + 柔光渐显 + 内部数值滚动） */}
+      {/* 5. 单日详情浮层：悬停给结论与参照系，固定后展开模型与构成明细 */}
       {tipState && (
         <div
           ref={tipCardRef}
           className="ta-tooltip"
-          data-below={tipState.placeBelow ? 'true' : 'false'}
           data-pinned={tipState.pinned ? 'true' : 'false'}
           data-visible={tipState.visible ? 'true' : 'false'}
           role={tipState.pinned ? 'dialog' : 'tooltip'}
           aria-label={`${tipState.cell.date} Token 消耗详情`}
-          onPointerEnter={() => {
-            if (!tipState.pinned) clearHoverTimers();
-          }}
-          onPointerLeave={() => {
-            if (!tipState.pinned) scheduleHoverDismiss();
-          }}
         >
-          <div className="ta-tip-head">
-            <span className="ta-tip-date">{formatDateCn(tipState.cell.date)}</span>
-            {tipState.pinned && (
-              <button
-                type="button"
-                className="ta-tip-close"
-                onClick={() => {
-                  cellAnchorElRef.current?.focus();
-                  dismissTooltip();
-                }}
-              >
-                关闭
-              </button>
+          <TipHeader
+            cell={tipState.cell}
+            pinned={tipState.pinned}
+            onPrev={prevActive ? () => stepTo(prevActive) : undefined}
+            onNext={nextActive ? () => stepTo(nextActive) : undefined}
+            onClose={() => {
+              cellAnchorElRef.current?.focus({ preventScroll: true });
+              dismissTooltip();
+            }}
+          />
+
+          <div className="ta-tip-panel">
+            {activeDetails && activeDetails.tokens > 0 && tipEntry ? (
+              <TipBody
+                details={activeDetails}
+                insights={insights}
+                date={tipState.cell.date}
+                row={tipEntry.row}
+                col={tipEntry.col}
+                pinned={tipState.pinned}
+                expanded={tipState.expanded}
+                detailsRef={tipDetailsRef}
+                onToggle={() =>
+                  setTipState((prev) => (prev ? { ...prev, expanded: !prev.expanded } : prev))
+                }
+              />
+            ) : (
+              <p className="ta-tip-empty">
+                {selectedClient === 'all'
+                  ? '当日没有 Token 记录'
+                  : `当日没有 ${formatClientName(selectedClient)} 记录`}
+              </p>
             )}
           </div>
-
-          {activeDetails && activeDetails.tokens > 0 ? (
-            <>
-              <div className="ta-tip-metric">
-                <AnimatedNumber
-                  value={activeDetails.tokens}
-                  format={fmtTipTokens}
-                  duration={320}
-                  className="ta-tip-tokens"
-                />
-                {activeDetails.messages > 0 && (
-                  <AnimatedNumber
-                    value={activeDetails.messages}
-                    format={fmtTipMsgs}
-                    duration={320}
-                    className="ta-tip-msgs"
-                  />
-                )}
-              </div>
-
-              <div className="ta-tip-breakdown">
-                {activeDetails.breakdown.cacheRead > 0 && (
-                  <span>
-                    缓存读 <strong>{formatCompactTokens(activeDetails.breakdown.cacheRead)}</strong>
-                  </span>
-                )}
-                {activeDetails.breakdown.input > 0 && (
-                  <span>
-                    输入 <strong>{formatCompactTokens(activeDetails.breakdown.input)}</strong>
-                  </span>
-                )}
-                {activeDetails.breakdown.output > 0 && (
-                  <span>
-                    输出 <strong>{formatCompactTokens(activeDetails.breakdown.output)}</strong>
-                  </span>
-                )}
-                {activeDetails.breakdown.cacheWrite > 0 && (
-                  <span>
-                    缓存写 <strong>{formatCompactTokens(activeDetails.breakdown.cacheWrite)}</strong>
-                  </span>
-                )}
-                {activeDetails.breakdown.reasoning > 0 && (
-                  <span>
-                    推理 <strong>{formatCompactTokens(activeDetails.breakdown.reasoning)}</strong>
-                  </span>
-                )}
-              </div>
-
-              {activeDetails.models.length > 0 && (
-                <div className="ta-tip-models">
-                  {activeDetails.models.map((item) => (
-                    <div key={`${item.clientLabel}-${item.model}`} className="ta-tip-model-row">
-                      <span className="ta-tip-model-left">
-                        <span className="ta-tip-client-tag">{item.clientLabel}</span>
-                        <span className="ta-tip-model-name">{item.model}</span>
-                      </span>
-                      <span className="ta-tip-model-val">{formatCompactTokens(item.tokens)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="ta-tip-metric">
-              <span className="ta-tip-msgs">
-                {selectedClient === 'all'
-                  ? '当日暂无 Token 消耗记录'
-                  : `当日无 ${formatClientName(selectedClient)} 记录`}
-              </span>
-            </div>
-          )}
         </div>
       )}
     </div>
