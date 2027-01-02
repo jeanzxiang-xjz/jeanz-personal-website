@@ -145,7 +145,7 @@ function sumBreakdown(b: TokenBreakdown): number {
   return b.input + b.output + b.cacheRead + b.cacheWrite + b.reasoning;
 }
 
-function addIsoDays(iso: string, delta: number): string {
+export function addIsoDays(iso: string, delta: number): string {
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + delta));
   return dt.toISOString().slice(0, 10);
@@ -439,6 +439,74 @@ export function buildCalendarGrid(
   return { weeks, months };
 }
 
+/** 日期所属月份对应的刻度下标；全年跨度首尾可能出现同名月份，取离该列最近的一个 */
+export function findMonthIndex(months: MonthLabel[], date: string, weekIndex: number): number {
+  const label = MONTH_SHORT[Number(date.slice(5, 7)) - 1];
+  let best = -1;
+  months.forEach((m, i) => {
+    if (m.label !== label) return;
+    if (best < 0 || Math.abs(m.weekIndex - weekIndex) < Math.abs(months[best].weekIndex - weekIndex)) {
+      best = i;
+    }
+  });
+  return best;
+}
+
+export interface RankedValue {
+  value: number;
+  rank: number; // 1 起；无数据时为 0
+}
+
+export interface HeatmapInsights {
+  activeDays: number;
+  activeWeekdays: number;
+  activeWeeks: number;
+  dailyAverage: number;
+  dayRank: Map<string, number>;
+  /** 下标 0 = 周日，值为该星期几在活跃日上的平均消耗 */
+  weekdays: RankedValue[];
+  /** 与网格列一一对应，值为该周合计 */
+  weeks: RankedValue[];
+}
+
+function rankDescending(values: number[]): RankedValue[] {
+  const order = values
+    .map((value, index) => ({ value, index }))
+    .filter((v) => v.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const ranked: RankedValue[] = values.map((value) => ({ value, rank: 0 }));
+  order.forEach((v, i) => {
+    ranked[v.index].rank = i + 1;
+  });
+  return ranked;
+}
+
+/** 为单日浮层提供参照系：日均、全年排名，以及所在行（星期）与所在列（周）的水平 */
+export function computeHeatmapInsights(weeks: CalendarCell[][]): HeatmapInsights {
+  const active = weeks.flat().filter((c) => c.inRange && c.tokens > 0);
+  const weekdays = rankDescending(
+    Array.from({ length: 7 }, (_, row) => {
+      const values = weeks.map((w) => w[row]).filter((c) => c?.inRange && c.tokens > 0);
+      return values.length ? values.reduce((sum, c) => sum + c.tokens, 0) / values.length : 0;
+    }),
+  );
+  const weekTotals = rankDescending(
+    weeks.map((w) => w.reduce((sum, c) => sum + (c.inRange ? c.tokens : 0), 0)),
+  );
+  const total = active.reduce((sum, c) => sum + c.tokens, 0);
+  const sorted = [...active].sort((a, b) => b.tokens - a.tokens);
+
+  return {
+    activeDays: active.length,
+    activeWeekdays: weekdays.filter((w) => w.rank > 0).length,
+    activeWeeks: weekTotals.filter((w) => w.rank > 0).length,
+    dailyAverage: active.length ? total / active.length : 0,
+    dayRank: new Map(sorted.map((c, i) => [c.date, i + 1])),
+    weekdays,
+    weeks: weekTotals,
+  };
+}
+
 export function formatCompactTokens(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return '0';
   if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
@@ -449,11 +517,12 @@ export function formatCompactTokens(n: number): string {
   return String(Math.round(n));
 }
 
-export function formatDateCn(iso: string): string {
+const WEEKDAYS_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+export function formatDayParts(iso: string): { day: string; weekday: string; year: string } {
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
-  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-  return `${iso} · ${weekdays[dt.getUTCDay()] ?? ''}`;
+  return { day: `${m}月${d}日`, weekday: WEEKDAYS_CN[dt.getUTCDay()] ?? '', year: String(y) };
 }
 
 export function formatRelativeTime(iso: string): string {

@@ -24,12 +24,19 @@
   --ta-active-pill-border: color-mix(in srgb, var(--accent) 45%, var(--border));
 
   /* 毛玻璃浮层变量（Light Glassmorphism — 斜向冰晶高光折射） */
-  --ta-tip-bg: linear-gradient(155deg, rgb(255 255 255 / 0.9) 0%, rgb(250 248 244 / 0.85) 100%);
+  --ta-tip-bg: rgb(243 240 234 / 0.94);
+  --ta-tip-panel: rgb(255 255 255 / 0.86);
+  --ta-cell-ring: #141413;
   --ta-tip-border: rgb(20 20 19 / 0.1);
   --ta-tip-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.96),
     0 18px 40px -8px rgb(20 20 19 / 0.16),
     0 2px 8px rgb(20 20 19 / 0.06);
+
+  --ta-gap: 2px;
+  --ta-pad: 6px;
+  --ta-month-h: 0.625rem;
+  --ta-month-gap: 0.3125rem;
 
   --ta-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -58,13 +65,14 @@
   --ta-active-pill-border: color-mix(in srgb, var(--accent) 45%, var(--border));
 
   /* 毛玻璃浮层变量（Dark Glassmorphism — 曜石暖光折射毛玻璃） */
-  --ta-tip-bg: linear-gradient(155deg, rgb(34 34 42 / 0.86) 0%, rgb(18 18 23 / 0.89) 100%);
+  --ta-tip-bg: rgb(32 31 37 / 0.94);
+  --ta-tip-panel: rgb(17 17 21 / 0.82);
+  --ta-cell-ring: #fff3e6;
   --ta-tip-border: rgb(255 255 255 / 0.14);
   --ta-tip-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.15),
     inset 0 0 24px rgb(249 115 22 / 0.04),
-    0 20px 46px -8px rgb(0 0 0 / 0.78),
-    0 0 0 1px rgb(249 115 22 / 0.16);
+    0 20px 46px -8px rgb(0 0 0 / 0.78);
 }
 
 /* ---------- 1. 顶部栏与丝滑双层滑动胶囊 ---------- */
@@ -212,13 +220,79 @@
 }
 
 /* ---------- 2. 热力图网格容器 ---------- */
+.ta-canvas {
+  display: flex;
+  margin-top: 0.375rem;
+}
+
+/* 行标签固定在滚动区之外，手机横滑时始终可读 */
+.ta-days {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  row-gap: var(--ta-gap);
+  width: 1.25rem;
+  padding-block: calc(var(--ta-pad) + var(--ta-month-h) + var(--ta-month-gap)) var(--ta-pad);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  line-height: 1;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
+.ta-days > span {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  height: 100%;
+  opacity: 0;
+  transition:
+    color 160ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+.ta-days > span[data-rest='true'] {
+  opacity: 1;
+}
+
+/* 命中某一行时只留该行标签，避免与相邻标签挤在一起 */
+.ta-days:has([data-lit='true']) > span {
+  opacity: 0;
+}
+
+.ta-days > span[data-lit='true'],
+.ta-days:has([data-lit='true']) > span[data-lit='true'] {
+  opacity: 1;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
 .ta-scroll {
-  margin-top: 0.625rem;
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
-  overflow-y: visible;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  padding: 2px 1px;
+  /* 给边缘格子的放大与描边留出空间，右侧用负边距抵回，保持与标题栏对齐 */
+  padding: var(--ta-pad);
+  margin-right: calc(var(--ta-pad) * -1);
+  --ta-fade-start: 0px;
+  --ta-fade-end: 0px;
+}
+
+.ta-scroll[data-fade-start='true'] { --ta-fade-start: 1.5rem; }
+.ta-scroll[data-fade-end='true'] { --ta-fade-end: 1.5rem; }
+
+.ta-scroll[data-fade-start='true'],
+.ta-scroll[data-fade-end='true'] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--ta-fade-start),
+    #000 calc(100% - var(--ta-fade-end)),
+    transparent
+  );
 }
 
 .ta-scroll::-webkit-scrollbar {
@@ -226,20 +300,25 @@
 }
 
 .ta-board {
-  min-width: 28rem;
   width: 100%;
 }
 
-@media (min-width: 640px) {
+/* 手机端放大到约 12px 的可点格子并横滑浏览；断点与 TokenActivity.tsx 的 DOCK_QUERY 一致 */
+@media (max-width: 639px) {
+  .ta-wrap {
+    --ta-gap: 3px;
+  }
+
   .ta-board {
-    min-width: 0;
+    min-width: 50rem;
   }
 }
 
 .ta-months {
   display: grid;
-  column-gap: 2px;
-  margin-bottom: 0.3125rem;
+  column-gap: var(--ta-gap);
+  height: var(--ta-month-h);
+  margin-bottom: var(--ta-month-gap);
   font-family: var(--font-mono);
   font-size: 0.625rem;
   line-height: 1;
@@ -248,23 +327,45 @@
 }
 
 .ta-month-label {
+  /* 标签宽于单列时不撑开网格 */
+  width: 0;
   white-space: nowrap;
   overflow: visible;
+  transition: color 160ms var(--ease-out);
+}
+
+.ta-month-label[data-lit='true'] {
+  color: var(--foreground);
+  font-weight: 600;
 }
 
 .ta-grid {
   display: grid;
-  column-gap: 2px;
+  column-gap: var(--ta-gap);
 }
 
 .ta-week {
   display: grid;
   grid-template-rows: repeat(7, minmax(0, 1fr));
-  row-gap: 2px;
+  row-gap: var(--ta-gap);
+}
+
+/* 首次进入视口时按周从左到右点亮。只用 backwards 填充：结束后不留层叠上下文，格子放大才能压过相邻列 */
+:root.js [data-reveal].is-in .ta-week {
+  animation: ta-week-in 420ms var(--ta-ease-expo) backwards;
+  animation-delay: calc(var(--reveal-delay, 0ms) + var(--ta-col) * 9ms);
+}
+
+@keyframes ta-week-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
 }
 
 /* 单个日期热力格（默认显式透明阴影，确保与 level=4 发光阴影插值丝滑无跳变） */
 .ta-cell {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
@@ -275,10 +376,19 @@
   box-shadow: 0 0 0 0 rgb(251 146 60 / 0);
   cursor: pointer;
   transform-origin: center;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    opacity 220ms var(--ta-ease-expo),
-    box-shadow 260ms var(--ta-ease-expo),
-    transform 180ms var(--ta-ease-expo);
+    opacity 180ms var(--ease-out),
+    box-shadow 200ms var(--ta-ease-expo),
+    border-radius 200ms var(--ta-ease-expo),
+    transform 200ms var(--ta-ease-expo);
+}
+
+/* 命中区覆盖格间缝隙，指针扫过时不丢焦点，手指也更容易点中 */
+.ta-cell::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--ta-gap) / -2);
 }
 
 .ta-cell[data-in-range='false'] {
@@ -298,20 +408,21 @@
   opacity: 0.2;
 }
 
-.ta-cell:hover {
-  transform: scale(1.24);
-  z-index: 2;
-  position: relative;
+/* 十字准星：同一星期几（行）与同一周（列）保持原亮度，其余压暗 */
+.ta-grid[data-focus='true'] .ta-cell[data-in-range='true'][data-cross='false'] {
+  opacity: 0.34;
 }
 
 .ta-cell:focus-visible,
 .ta-cell[data-active='true'] {
   opacity: 1;
-  transform: scale(1.26);
+  transform: scale(1.3);
+  border-radius: 3px;
   z-index: 3;
-  position: relative;
   outline: none;
-  box-shadow: 0 0 0 1.5px var(--background), 0 0 0 3px var(--accent);
+  box-shadow:
+    0 0 0 1.25px var(--ta-cell-ring),
+    0 0 10px 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 /* ---------- 3. 底部汇总与 Less - More 图例 ---------- */
@@ -375,6 +486,7 @@
 }
 
 .ta-swatch {
+  position: relative;
   width: 0.5625rem;
   height: 0.5625rem;
   padding: 0;
@@ -382,6 +494,12 @@
   border-radius: 2px;
   cursor: pointer;
   transition: transform 180ms var(--ta-ease-expo), box-shadow 180ms var(--ta-ease-expo);
+}
+
+.ta-swatch::after {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -1.5px;
 }
 
 .ta-swatch[data-level='0'] { background-color: var(--ta-heat-0); }
@@ -500,6 +618,29 @@
   }
 }
 
+.ta-peak {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+  text-underline-offset: 0.25em;
+  transition: color 160ms var(--ease-out), text-decoration-color 160ms var(--ease-out);
+}
+
+.ta-peak:hover {
+  color: var(--foreground);
+  text-decoration-color: var(--accent);
+}
+
+.ta-peak:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
 .ta-pill-accent {
   color: var(--accent);
   font-weight: 500;
@@ -511,8 +652,8 @@
   top: 0;
   left: 0;
   z-index: 40;
-  width: min(16rem, 100%);
-  padding: 0.8rem 0.9rem;
+  width: 15.5rem;
+  padding: 0.25rem;
   border-radius: 0.875rem;
   border: 1px solid var(--ta-tip-border);
   background: var(--ta-tip-bg);
@@ -520,141 +661,414 @@
   box-shadow: var(--ta-tip-shadow);
   color: var(--foreground);
   font-size: 0.75rem;
-  line-height: 1.45;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
-  transform-origin: 50% 100%;
+  transform-origin: 0 0;
 }
 
-.ta-tooltip[data-below='true'] {
-  transform-origin: 50% 0%;
-}
+.ta-tooltip[data-side='left'] { transform-origin: 100% 0; }
+.ta-tooltip[data-side='below'] { transform-origin: var(--ta-caret-x, 50%) 0; }
+.ta-tooltip[data-side='above'] { transform-origin: var(--ta-caret-x, 50%) 100%; }
 
 .ta-tooltip[data-pinned='true'][data-visible='true'] {
-  border-color: color-mix(in srgb, var(--accent) 48%, var(--ta-tip-border));
+  pointer-events: auto;
 }
 
-.ta-tooltip[data-pinned='true'][data-visible='true'] .ta-tip-close {
-  pointer-events: auto;
+/* 停靠模式下浮层离格子较远，用小尖角指回所在列 */
+.ta-tooltip[data-side='below']::before,
+.ta-tooltip[data-side='above']::before {
+  content: '';
+  position: absolute;
+  left: clamp(0.875rem, var(--ta-caret-x, 50%), calc(100% - 0.875rem));
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-left: -0.3125rem;
+  rotate: 45deg;
+  background: var(--ta-tip-bg);
+  border: 1px solid var(--ta-tip-border);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.ta-tooltip[data-side='below']::before { top: calc(-0.3125rem - 1px); }
+
+.ta-tooltip[data-side='above']::before {
+  bottom: calc(-0.3125rem - 1px);
+  rotate: 225deg;
 }
 
 .ta-tip-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding-inline: 0.5rem 0.5625rem;
 }
+
+.ta-tooltip[data-pinned='true'] .ta-tip-head {
+  padding-right: 0.125rem;
+}
+
+.ta-tip-swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.125rem;
+  border-radius: 2.5px;
+  background: var(--ta-heat-0);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.ta-tip-swatch[data-level='1'] { background: var(--ta-heat-1); }
+.ta-tip-swatch[data-level='2'] { background: var(--ta-heat-2); }
+.ta-tip-swatch[data-level='3'] { background: var(--ta-heat-3); }
+.ta-tip-swatch[data-level='4'] { background: var(--ta-heat-4); }
 
 .ta-tip-date {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
-.ta-tip-close {
-  border: 0;
-  background: color-mix(in srgb, var(--muted) 80%, transparent);
-  color: var(--secondary-foreground);
-  border-radius: 0.375rem;
-  padding: 0.12rem 0.42rem;
+.ta-tip-weekday,
+.ta-tip-year {
+  color: var(--muted-foreground);
+}
+
+.ta-tip-year {
+  margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
+}
+
+.ta-tooltip svg {
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.ta-tip-actions {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.ta-tip-actions button {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  background: none;
+  color: var(--muted-foreground);
   cursor: pointer;
   transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
 }
 
-.ta-tip-close:hover {
+.ta-tip-actions button:hover:not(:disabled) {
   color: var(--foreground);
-  background: var(--muted);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.ta-tip-actions button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.ta-tooltip button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.ta-tip-panel {
+  padding: 0.625rem 0.6875rem 0.5rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border);
+  background: var(--ta-tip-panel);
+}
+
+.ta-tip-panel :is(dl, dd, ul, p) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .ta-tip-metric {
-  margin-top: 0.32rem;
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.3125rem;
 }
 
 .ta-tip-tokens {
-  font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: 1.5rem;
   font-weight: 650;
-  letter-spacing: -0.02em;
-  color: var(--foreground);
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
-.ta-tip-msgs {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--secondary-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.ta-tip-breakdown {
-  margin-top: 0.5rem;
-  padding-top: 0.45rem;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.65625rem;
+.ta-tip-unit {
   color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
 }
 
-.ta-tip-breakdown strong {
-  color: var(--secondary-foreground);
-  font-weight: 550;
-}
-
-.ta-tip-models {
-  margin-top: 0.45rem;
-  padding-top: 0.45rem;
-  border-top: 1px solid var(--border);
-  display: grid;
-  gap: 0.25rem;
-}
-
-.ta-tip-model-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.ta-tip-model-left {
+.ta-tip-ratio {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
+  align-self: center;
+  gap: 0.1875rem;
+  margin-left: auto;
+  padding: 0.125rem 0.4375rem 0.125rem 0.3125rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: var(--secondary-foreground);
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
-.ta-tip-client-tag {
-  flex-shrink: 0;
-  padding: 0.05rem 0.32rem;
-  border-radius: 0.25rem;
+.ta-tip-ratio[data-up='true'] {
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.625rem;
-  font-weight: 550;
+}
+
+.ta-tooltip .ta-tip-sub {
+  margin-top: 0.1875rem;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+
+.ta-tooltip .ta-tip-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0.5625rem;
+  padding-block: 0.5rem;
+  border-block: 1px solid var(--border);
+}
+
+.ta-tip-stats > div + div {
+  padding-left: 0.6875rem;
+  border-left: 1px solid var(--border);
+}
+
+.ta-tip-stats dt,
+.ta-tip-facts dt,
+.ta-tip-parts dt {
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+
+.ta-tip-stats dd {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3125rem;
+  margin-top: 0.0625rem;
+}
+
+.ta-tip-stats strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ta-tip-stats dd span {
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+
+.ta-tooltip .ta-tip-facts {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.ta-tip-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ta-tip-facts > div[data-collapsed='true'] {
+  display: none;
+}
+
+.ta-tip-facts dt {
+  flex-shrink: 0;
+}
+
+.ta-tip-facts dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  color: var(--secondary-foreground);
+}
+
+.ta-tip-facts strong {
+  font-weight: 650;
+  color: var(--accent);
+}
+
+/* 明细区：与浮层位移共用 340ms 曲线，展开时位置与高度同步到位 */
+.ta-tip-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 340ms var(--ta-ease-expo),
+    opacity 200ms var(--ease-out);
+}
+
+.ta-tip-details[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ta-tip-details > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ta-tooltip .ta-tip-models {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.ta-tip-models li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 2.125rem;
+  align-items: baseline;
+  column-gap: 0.375rem;
+  font-size: 0.6875rem;
 }
 
 .ta-tip-model-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--foreground);
 }
 
 .ta-tip-model-val {
-  flex-shrink: 0;
-  color: var(--secondary-foreground);
+  color: var(--muted-foreground);
+}
+
+.ta-tip-model-share {
+  text-align: right;
+  font-weight: 600;
+}
+
+.ta-tip-model-track {
+  grid-column: 1 / -1;
+  height: 2px;
+  margin-top: 0.1875rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.ta-tip-model-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.ta-tip-models li:not(:first-child) .ta-tip-model-track > span {
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.ta-tooltip .ta-tip-parts {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin-top: 0.5625rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.ta-tip-parts dd {
+  font-size: 0.6875rem;
+  font-weight: 550;
+}
+
+.ta-tip-toggle,
+.ta-tooltip .ta-tip-hint {
+  margin-top: 0.5rem;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+
+.ta-tip-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 100%;
+  height: 1.625rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  cursor: pointer;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.ta-tip-toggle:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+
+.ta-tip-toggle svg {
+  transition: rotate 240ms var(--ta-ease-expo);
+}
+
+.ta-tip-toggle[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
+.ta-tooltip .ta-tip-empty {
+  padding-bottom: 0.125rem;
+  color: var(--muted-foreground);
+}
+
+/* 窄屏停靠：浮层与热力图同宽，控件放大到可触达尺寸 */
+@media (max-width: 639px) {
+  .ta-tooltip {
+    width: 100%;
+  }
+
+  .ta-tip-head {
+    height: 2.5rem;
+    font-size: 0.875rem;
+  }
+
+  .ta-tip-actions button {
+    width: 2.5rem;
+    height: 2.25rem;
+  }
+
+  /* 停靠在上方时卡片向上生长：预留满行高度，切换日期时步进按钮不会上下跳动 */
+  .ta-tooltip[data-side='above'] .ta-tip-models {
+    min-height: 7.125rem;
+    align-content: start;
+  }
+
+  .ta-tip-actions svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .ta-tip-toggle {
+    height: 2.25rem;
+    font-size: 0.75rem;
+  }
+
+  .ta-filter-btn {
+    height: 2rem;
+    padding-inline: 0.5625rem;
+    font-size: 0.75rem;
+  }
+
+  .ta-swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -665,7 +1079,6 @@
     transition: none !important;
   }
 
-  .ta-cell:hover,
   .ta-cell:focus-visible,
   .ta-cell[data-active='true'],
   .ta-swatch:hover,
